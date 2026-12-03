@@ -313,9 +313,11 @@ def test_ics_needs_login_and_a_real_course(client, student):
 
 # --- Downloading your whole calendar ------------------------------------------------
 
-def test_calendar_page_has_a_download_button(client, student):
+def test_calendar_page_offers_upcoming_and_whole_downloads(client, student):
     log_in(client, student)
-    assert 'href="/calendar/my-calendar.ics"' in client.get("/calendar/").get_data(as_text=True)
+    page = client.get("/calendar/").get_data(as_text=True)
+    assert 'href="/calendar/my-calendar.ics?range=upcoming"' in page
+    assert 'href="/calendar/my-calendar.ics?range=all"' in page
 
 
 def test_my_calendar_ics_has_everything_i_see(client, student, staff, course):
@@ -332,9 +334,9 @@ def test_my_calendar_ics_has_everything_i_see(client, student, staff, course):
 
     response = client.get("/calendar/my-calendar.ics")
     assert response.status_code == 200 and response.mimetype == "text/calendar"
-    assert response.headers["Content-Disposition"] == 'attachment; filename="ORBIT-calendar.ics"'
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ORBIT-calendar-upcoming.ics"'
     text = response.get_data(as_text=True)
-    assert "X-WR-CALNAME:ORBIT · Sam Student" in text
+    assert "X-WR-CALNAME:ORBIT · Sam Student (upcoming)" in text
     assert "SUMMARY:Career fair" in text  # campus events have no course code
     assert "SUMMARY:CS101: Midterm" in text  # course events say which course
     assert "SUMMARY:CS101 class" in text and "LOCATION:Room 204" in text
@@ -351,3 +353,25 @@ def test_my_calendar_ics_for_a_new_student_is_still_a_valid_file(client, make_us
     text = client.get("/calendar/my-calendar.ics").get_data(as_text=True)
     assert text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n")
     assert "BEGIN:VEVENT" not in text
+
+
+def test_whole_calendar_includes_past_events(client, student, staff, course):
+    make_event(staff, course, title="Already happened", day=date.today() - timedelta(days=2), location="")
+    make_event(staff, course, title="Coming up", day=date.today() + timedelta(days=2), location="")
+    log_in(client, student)
+
+    response = client.get("/calendar/my-calendar.ics?range=all")
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ORBIT-calendar-all.ics"'
+    text = response.get_data(as_text=True)
+    assert "X-WR-CALNAME:ORBIT · Sam Student\r\n" in text  # no "(upcoming)" on the whole calendar
+    assert "CS101: Already happened" in text and "CS101: Coming up" in text
+
+    upcoming = client.get("/calendar/my-calendar.ics?range=upcoming").get_data(as_text=True)
+    assert "Already happened" not in upcoming and "CS101: Coming up" in upcoming
+
+
+@pytest.mark.parametrize("query", ["", "?range=everything", "?range="])
+def test_unknown_range_means_upcoming(client, student, query):
+    log_in(client, student)
+    response = client.get("/calendar/my-calendar.ics" + query)
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ORBIT-calendar-upcoming.ics"'

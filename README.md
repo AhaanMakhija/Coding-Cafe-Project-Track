@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 399 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 403 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -18,13 +18,13 @@ Course notes, slides and past papers are scattered across Drive folders, WhatsAp
 | **Accounts** | Sign up and verify your email with an emailed link, log in, reset a forgotten password by email, and change your name, email or password in settings. Five wrong passwords lock an account for 15 minutes. Three roles: student, staff and admin. | ✅ Built |
 | **Courses** | Browse the catalogue, join and leave the courses you take. Staff create courses. | ✅ Built |
 | **Resource library** | Upload files (PDF, DOCX, PPTX, PNG, JPG; 10 MB max) or save links (Google Drive, OneDrive, YouTube, any web page). Staff uploads are stamped **official**. Search titles and tags, filter by type and source, edit or delete your own. | ✅ Built |
-| **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Two events can't book the same venue at the same time. Download your whole calendar, or one course's, as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
+| **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Two events can't book the same venue at the same time. Download your calendar (upcoming only, or the whole thing including past events), or one course's, as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
 | **Boards** | A discussion board per course. Start threads, reply, and attach files to replies (attachments also appear in the library, tagged `#board`). Staff replies are stamped so answers stand out. Authors and staff can delete. | ✅ Built |
 | **Admin** | Admins see every account with its courses and activity, search and filter them, and change any account's name, email, role or password. They can also mark an email verified or unlock a locked account. | ✅ Built |
 
 ### Stretch goals
 
-- ~~Export your calendar as an `.ics` file for Google/Outlook~~ ✅ done: your whole calendar or one course
+- ~~Export your calendar as an `.ics` file for Google/Outlook~~ ✅ done: your calendar (upcoming or everything) or one course
 - Pick files straight from Google Drive using Google sign-in
 - Email reminders before events (the mail module is ready)
 - Upvotes and reporting on posts
@@ -147,7 +147,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-399 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+403 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -273,7 +273,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (399 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (403 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations

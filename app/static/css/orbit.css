@@ -567,3 +567,23 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
   .field input, .field select, .field textarea, .toolbar input, .toolbar select { font-size: 16px; }
   .slot-list a, .eyebrow a { display: inline-block; padding: 6px 0; }
 }
+
+/* ---------- Dropdown menu (<details>), e.g. Download .ics ---------- */
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: "▾"; margin-left: 4px; font-size: .8em; }
+.menu[open] summary { background: var(--paper-sunk); }
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20;
+  width: min(300px, calc(100vw - 32px));
+  background: var(--paper-raised); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 var(--accent);
+}
+.menu-note { font-size: .82rem; color: var(--ink-muted); padding: 12px 14px 8px; margin: 0; }
+.menu-panel a {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-height: 44px;
+  color: var(--ink); text-decoration: none; border-top: 1px solid var(--line-soft);
+}
+.menu-panel a:hover, .menu-panel a:focus-visible { background: var(--paper-sunk); }
+.menu-panel a span { font: .78rem var(--font-mono); color: var(--ink-muted); }
+@media (max-width: 760px) { .menu-panel { left: 0; right: auto; } }

@@ -105,6 +105,10 @@ def course_calendar(course, events, class_slots, today=None):
     return build_calendar(f"{course.code} · {course.name}", events, class_slots, today)
 
 
-def personal_calendar(user, events, class_slots, today=None):
-    """Everything on someone's ORBIT calendar: campus events, their courses' events, their classes."""
-    return build_calendar(f"ORBIT · {user.name}", events, class_slots, today, show_course=True)
+def personal_calendar(user, events, class_slots, today=None, whole=True):
+    """Someone's ORBIT calendar: campus events, their courses' events, their classes.
+
+    whole=False only changes the name, so the imported calendar says it is the upcoming part.
+    """
+    name = f"ORBIT · {user.name}" + ("" if whole else " (upcoming)")
+    return build_calendar(name, events, class_slots, today, show_course=True)

@@ -13,8 +13,17 @@
       {% if can_add_events %}
         <a class="btn btn-ghost" href="{{ url_for('calendar.new_event') }}">Add an event</a>
       {% endif %}
-      <a class="btn btn-ghost" href="{{ url_for('calendar.my_ics') }}" download
-         title="Upcoming campus events, your courses' events and your weekly classes, for Google Calendar, Outlook or Apple Calendar">Download .ics</a>
+      {# A menu with no JavaScript: <details> opens and closes on its own. #}
+      <details class="menu">
+        <summary class="btn btn-ghost">Download .ics</summary>
+        <div class="menu-panel">
+          <p class="menu-note">Campus events, your courses' events and your weekly classes, for Google Calendar, Outlook or Apple Calendar.</p>
+          <a href="{{ url_for('calendar.my_ics', range='upcoming') }}" download>
+            <strong>Upcoming only</strong><span>From today on</span></a>
+          <a href="{{ url_for('calendar.my_ics', range='all') }}" download>
+            <strong>Whole calendar</strong><span>Past events too</span></a>
+        </div>
+      </details>
     </div>
   </div>
 

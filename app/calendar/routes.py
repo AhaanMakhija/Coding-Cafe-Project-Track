@@ -191,16 +191,18 @@ def ics_download(text, filename):
 @bp.route("/my-calendar.ics")
 @login_required
 def my_ics():
-    """Download your whole calendar: campus events, your courses' events and your weekly classes.
+    """Download your calendar: campus events, your courses' events and your weekly classes.
 
-    Past events are left out, so the file stays small and importing it doesn't
-    fill an old part of someone's calendar.
+    ?range=upcoming (the default) leaves out events that have ended, so importing
+    doesn't fill an old part of someone's calendar. ?range=all is the whole
+    calendar, past events included. Anything else is treated as upcoming.
     """
-    events = db.session.scalars(
-        my_events().where(Event.end_at >= datetime.now()).order_by(Event.start_at)
-    ).all()
+    whole = request.args.get("range") == "all"
+    query = my_events() if whole else my_events().where(Event.end_at >= datetime.now())
+    events = db.session.scalars(query.order_by(Event.start_at)).all()
     slots = sorted(current_user.class_slots, key=lambda s: (s.weekday, s.start_time))
-    return ics_download(personal_calendar(current_user, events, slots), "ORBIT-calendar.ics")
+    text = personal_calendar(current_user, events, slots, whole=whole)
+    return ics_download(text, f"ORBIT-calendar-{'all' if whole else 'upcoming'}.ics")
 
 
 @bp.route("/courses/<int:course_id>.ics")
