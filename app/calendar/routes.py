@@ -11,7 +11,7 @@ from wtforms import SelectChoice
 from app.calendar import bp
 from app.calendar.feeds import event_to_fc, parse_fc_datetime, slot_to_fc
 from app.calendar.forms import CAMPUS, ClassSlotForm, EventForm
-from app.calendar.ics import course_calendar
+from app.calendar.ics import course_calendar, personal_calendar
 from app.extensions import db
 from app.models import ClassSlot, Course, Event
 from app.permissions import can_add_event, can_manage_event
@@ -182,6 +182,27 @@ def delete_event(event_id):
     return redirect(url_for("calendar.calendar_page"))
 
 
+def ics_download(text, filename):
+    """Send .ics text as a file download (Content-Disposition: attachment)."""
+    return Response(text, mimetype="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@bp.route("/my-calendar.ics")
+@login_required
+def my_ics():
+    """Download your whole calendar: campus events, your courses' events and your weekly classes.
+
+    Past events are left out, so the file stays small and importing it doesn't
+    fill an old part of someone's calendar.
+    """
+    events = db.session.scalars(
+        my_events().where(Event.end_at >= datetime.now()).order_by(Event.start_at)
+    ).all()
+    slots = sorted(current_user.class_slots, key=lambda s: (s.weekday, s.start_time))
+    return ics_download(personal_calendar(current_user, events, slots), "ORBIT-calendar.ics")
+
+
 @bp.route("/courses/<int:course_id>.ics")
 @login_required
 def course_ics(course_id):
@@ -189,11 +210,7 @@ def course_ics(course_id):
     course = db.get_or_404(Course, course_id)
     my_slots = [s for s in current_user.class_slots if s.course_id == course.id]
     filename = secure_filename(f"{course.code}-{course.term}.ics".replace(" ", "-"))  # CS101-Fall-2026.ics
-    return Response(
-        course_calendar(course, course.events, my_slots),
-        mimetype="text/calendar",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return ics_download(course_calendar(course, course.events, my_slots), filename)
 
 
 # --- Your weekly classes --------------------------------------------------------

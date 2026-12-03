@@ -309,3 +309,45 @@ def test_ics_needs_login_and_a_real_course(client, student):
     assert client.get("/calendar/courses/1.ics").status_code == 302
     log_in(client, student)
     assert client.get("/calendar/courses/999.ics").status_code == 404
+
+
+# --- Downloading your whole calendar ------------------------------------------------
+
+def test_calendar_page_has_a_download_button(client, student):
+    log_in(client, student)
+    assert 'href="/calendar/my-calendar.ics"' in client.get("/calendar/").get_data(as_text=True)
+
+
+def test_my_calendar_ics_has_everything_i_see(client, student, staff, course):
+    soon = date.today() + timedelta(days=3)
+    other = Course(code="MA102", name="Calculus", term="Fall 2026")
+    make_event(staff, None, title="Career fair", day=soon, location="Sports complex")
+    make_event(staff, course, title="Midterm", day=soon, location="Lecture hall 1")
+    make_event(staff, other, title="Not my course", day=soon, location="Room 9")
+    make_event(staff, course, title="Already happened", day=date.today() - timedelta(days=2), location="")
+    db.session.add(ClassSlot(user=student, course=course, weekday=0, start_time=time(10),
+                             end_time=time(11, 30), room="204"))
+    db.session.commit()
+    log_in(client, student)
+
+    response = client.get("/calendar/my-calendar.ics")
+    assert response.status_code == 200 and response.mimetype == "text/calendar"
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ORBIT-calendar.ics"'
+    text = response.get_data(as_text=True)
+    assert "X-WR-CALNAME:ORBIT · Sam Student" in text
+    assert "SUMMARY:Career fair" in text  # campus events have no course code
+    assert "SUMMARY:CS101: Midterm" in text  # course events say which course
+    assert "SUMMARY:CS101 class" in text and "LOCATION:Room 204" in text
+    assert "Not my course" not in text and "Already happened" not in text
+    assert text.count("BEGIN:VEVENT") == 3
+
+
+def test_my_calendar_ics_needs_login(client):
+    assert client.get("/calendar/my-calendar.ics").status_code == 302
+
+
+def test_my_calendar_ics_for_a_new_student_is_still_a_valid_file(client, make_user):
+    log_in(client, make_user(email="new@plaksha.edu.in"))
+    text = client.get("/calendar/my-calendar.ics").get_data(as_text=True)
+    assert text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n")
+    assert "BEGIN:VEVENT" not in text

@@ -13,6 +13,8 @@
       {% if can_add_events %}
         <a class="btn btn-ghost" href="{{ url_for('calendar.new_event') }}">Add an event</a>
       {% endif %}
+      <a class="btn btn-ghost" href="{{ url_for('calendar.my_ics') }}" download
+         title="Upcoming campus events, your courses' events and your weekly classes, for Google Calendar, Outlook or Apple Calendar">Download .ics</a>
     </div>
   </div>
 

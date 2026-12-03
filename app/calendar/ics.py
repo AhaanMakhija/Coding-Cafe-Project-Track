@@ -47,14 +47,16 @@ def next_weekday(weekday, today):
     return today + timedelta(days=(weekday - today.weekday()) % 7)
 
 
-def event_lines(event, now):
+def event_lines(event, now, show_course=False):
+    """One event. show_course adds "CS101: " to the name, for files that mix courses."""
+    title = f"{event.course.code}: {event.title}" if show_course and event.course else event.title
     lines = [
         "BEGIN:VEVENT",
         f"UID:event-{event.id}@orbit",
         f"DTSTAMP:{now:%Y%m%dT%H%M%SZ}",
         f"DTSTART:{stamp(event.start_at)}",
         f"DTEND:{stamp(event.end_at)}",
-        f"SUMMARY:{escape(event.title)}",
+        f"SUMMARY:{escape(title)}",
     ]
     if event.location:
         lines.append(f"LOCATION:{escape(event.location)}")
@@ -79,20 +81,30 @@ def class_lines(slot, now, today):
     return lines + ["END:VEVENT"]
 
 
-def course_calendar(course, events, class_slots, today=None):
-    """The whole .ics file for a course: its events plus the viewer's weekly classes."""
+def build_calendar(name, events, class_slots, today=None, show_course=False):
+    """A whole .ics file: the given events plus weekly classes, under the calendar name `name`."""
     now = datetime.now(timezone.utc)
     today = today or date.today()
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//ORBIT//Course calendar//EN",
+        "PRODID:-//ORBIT//Calendar//EN",
         "CALSCALE:GREGORIAN",
-        f"X-WR-CALNAME:{escape(f'{course.code} · {course.name}')}",  # the calendar's name in Google/Apple
+        f"X-WR-CALNAME:{escape(name)}",  # the calendar's name in Google/Apple
     ]
     for event in events:
-        lines += event_lines(event, now)
+        lines += event_lines(event, now, show_course)
     for slot in class_slots:
         lines += class_lines(slot, now, today)
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold(line) for line in lines) + "\r\n"
+
+
+def course_calendar(course, events, class_slots, today=None):
+    """One course: its events plus the viewer's weekly classes for it."""
+    return build_calendar(f"{course.code} · {course.name}", events, class_slots, today)
+
+
+def personal_calendar(user, events, class_slots, today=None):
+    """Everything on someone's ORBIT calendar: campus events, their courses' events, their classes."""
+    return build_calendar(f"ORBIT · {user.name}", events, class_slots, today, show_course=True)
