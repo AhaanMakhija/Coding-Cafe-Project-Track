@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Outbox{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <p class="eyebrow">Developer tool <span class="dot">●</span> {{ emails | length | plural("email") }}</p>
+    <h1>Outbox</h1>
+    <p class="lede">No mail server is set up, so ORBIT saves emails here instead of sending them.
+      This page only exists while running with <code>--debug</code>. Newest first.</p>
+  </div>
+
+  {% for email in emails %}
+    <article class="panel mail">
+      <dl class="facts">
+        <dt>To</dt><dd class="mono">{{ email.to }}</dd>
+        <dt>Subject</dt><dd><strong>{{ email.subject }}</strong></dd>
+        <dt>Date</dt><dd class="mono">{{ email.date }}</dd>
+      </dl>
+      {# urlize turns the link into something you can click; the text itself is escaped. #}
+      <div class="mail-body">{{ email.body | urlize }}</div>
+    </article>
+  {% else %}
+    <p class="filter-note">No emails yet. Sign up or use “Forgot password” to send one.</p>
+  {% endfor %}
+{% endblock %}

@@ -25,6 +25,17 @@ class Config:
     # only: anywhere real, set ADMIN_SIGNUP_CODE to a long secret.
     ADMIN_SIGNUP_CODE = os.environ.get("ADMIN_SIGNUP_CODE", "admin")
 
+    # Email (verification and password-reset links). With no MAIL_SERVER, emails are
+    # saved to instance/outbox/ instead of sent, and shown at /dev/outbox while
+    # running with --debug. For Gmail: MAIL_SERVER=smtp.gmail.com, MAIL_PORT=587,
+    # your address as MAIL_USERNAME and an app password as MAIL_PASSWORD.
+    MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
+    MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
+    MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") != "0"
+    MAIL_SENDER = os.environ.get("MAIL_SENDER", "ORBIT <no-reply@orbit.local>")
+
     # Uploaded files are stored on disk here, never in the database.
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 
