@@ -44,7 +44,7 @@
                 <span class="slot-day">{{ s.weekday_name[:3] }}</span>
                 <div>
                   <a href="{{ url_for('resources.course_detail', course_id=s.course_id) }}"><strong>{{ s.course.code }}</strong></a>
-                  <div class="res-meta">{{ s.start_time | clock }}–{{ s.end_time | clock }}{% if s.room %} · Room {{ s.room }}{% endif %}</div>
+                  <div class="res-meta">{{ s.start_time | clock }}–{{ s.end_time | clock }}{% if s.room %} · {{ s.room_label }}{% endif %}</div>
                 </div>
                 <form class="inline-form" method="post" action="{{ url_for('calendar.delete_class', slot_id=s.id) }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

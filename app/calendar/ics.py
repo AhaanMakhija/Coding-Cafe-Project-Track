@@ -75,7 +75,7 @@ def class_lines(slot, now, today):
         f"SUMMARY:{escape(slot.course.code + ' class')}",
     ]
     if slot.room:
-        lines.append(f"LOCATION:{escape('Room ' + slot.room)}")
+        lines.append(f"LOCATION:{escape(slot.room_label)}")
     return lines + ["END:VEVENT"]
 
 

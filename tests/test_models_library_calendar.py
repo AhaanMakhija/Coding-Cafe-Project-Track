@@ -113,3 +113,8 @@ def test_invalid_class_slots_are_rejected(user_and_course, weekday, start, end):
                              user=user, course=course))
     with pytest.raises(IntegrityError):
         db.session.commit()
+
+
+@pytest.mark.parametrize("room, label", [("204", "Room 204"), ("Lab 3", "Lab 3"), ("Biology lab", "Biology lab")])
+def test_class_slot_room_label(room, label):
+    assert ClassSlot(room=room).room_label == label

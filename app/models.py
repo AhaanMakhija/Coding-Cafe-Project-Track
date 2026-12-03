@@ -299,6 +299,11 @@ class ClassSlot(db.Model):
     def weekday_name(self):
         return WEEKDAYS[self.weekday]
 
+    @property
+    def room_label(self):
+        """"204" -> "Room 204", but "Lab 3" stays "Lab 3" (not "Room Lab 3")."""
+        return f"Room {self.room}" if self.room.isdigit() else self.room
+
     def __repr__(self):
         return f"<ClassSlot day={self.weekday} {self.start_time}-{self.end_time}>"
 

@@ -34,6 +34,12 @@ COURSES = [
     ("MA102", "Calculus II", ["riya", "ananya"]),
     ("PH103", "Physics: Mechanics", ["riya", "kabir"]),
     ("DT104", "Design Thinking", ["kabir", "ananya"]),
+    ("CS201", "Data Structures and Algorithms", ["riya", "kabir"]),
+    ("MA201", "Linear Algebra", ["kabir", "ananya"]),
+    ("AI210", "Introduction to Machine Learning", ["riya", "ananya"]),
+    ("EC105", "Principles of Economics", ["riya", "ananya"]),
+    ("BI106", "Biology for Engineers", ["kabir", "ananya"]),
+    ("EN107", "Academic Writing", ["riya", "kabir", "ananya"]),
 ]
 
 # (course, title, type, tags, uploader, file name or URL, days ago)
@@ -54,6 +60,15 @@ RESOURCES = [
     ("PH103", "Newton's laws slides", "slides", "week 2, forces", "arjun",
      "https://onedrive.live.com/orbit-demo-newton", 25),
     ("PH103", "Lab report template", "other", "lab", "kabir", "lab_template.pdf", 9),
+    ("CS201", "Big-O cheat sheet", "notes", "complexity, midterm", "meera", "big_o.pdf", 15),
+    ("CS201", "VisuAlgo: watch algorithms run", "other", "sorting, graphs, tools", "kabir",
+     "https://visualgo.net/en", 7),
+    ("MA201", "Essence of linear algebra (video series)", "other", "vectors, matrices", "ananya",
+     "https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab", 11),
+    ("AI210", "Week 1 slides: what is machine learning?", "slides", "week 1, intro", "arjun", "ml_week1.pdf", 21),
+    ("EC105", "Supply and demand: summary notes", "notes", "week 2, markets", "riya", "supply_demand.pdf", 4),
+    ("BI106", "Cell biology lecture slides", "slides", "week 3, cells", "arjun", "cell_biology.pdf", 13),
+    ("EN107", "Essay marking rubric", "assignment", "essay, rubric", "meera", "essay_rubric.pdf", 16),
 ]
 
 # (course code or None for campus-wide, title, day offset from today, start hour,
@@ -76,16 +91,33 @@ EVENTS = [
     ("PH103", "Midterm exam", 10, 14, 2, "Lecture hall 1", "", "arjun"),
     ("DT104", "Prototype showcase", 7, 15, 2, "Design studio", "Each team gets five minutes.", "meera"),
     ("DT104", "Field visit: local makerspace", 12, 9, 4, "Meet at the main gate", "", "meera"),
+    ("CS201", "Assignment 2 due: linked lists", 5, 23, 1, "", "Submit on the course portal.", "meera"),
+    ("CS201", "Midterm exam", 11, 10, 2, "Lecture hall 2", "Covers sorting, stacks, queues and trees.", "meera"),
+    ("MA201", "Problem set 2 due", 3, 23, 1, "", "", "arjun"),
+    ("MA201", "Office hours", 2, 16, 1, "Faculty block 220", "Eigenvalues questions welcome.", "arjun"),
+    ("AI210", "Mini-competition opens", 1, 9, 1, "Lab 5", "Teams of two. Leaderboard on the course page.", "arjun"),
+    ("AI210", "Project proposal due", 8, 23, 1, "", "One page: problem, data, how you'll measure success.", "arjun"),
+    ("EC105", "Quiz 1", 2, 16, 1, "Room 108", "Supply, demand and elasticity.", "arjun"),
+    ("EC105", "Essay draft due", 9, 23, 1, "", "", "arjun"),
+    ("BI106", "Lab practical", 4, 9, 2, "Biology lab", "Wear closed shoes and a lab coat.", "arjun"),
+    ("EN107", "Peer review workshop", 6, 12, 1, "Room 15", "Bring two printed copies of your draft.", "meera"),
 ]
 
-# Riya's weekly timetable: (course, weekday 0 = Monday, start, end, room)
-RIYA_CLASSES = [
-    ("CS101", 0, time(10), time(11, 30), "204"),
-    ("CS101", 3, time(10), time(11, 30), "204"),
-    ("MA102", 1, time(9), time(10, 30), "112"),
-    ("MA102", 4, time(9), time(10, 30), "112"),
-    ("PH103", 2, time(14), time(15, 30), "Lab 3"),
-]
+# When each course meets: code -> [(weekday 0 = Monday, start, end, room)].
+# Every student who joined a course gets all of its times on their own
+# timetable, so classmates share them. No student's classes overlap.
+COURSE_TIMES = {
+    "CS101": [(0, time(10), time(11, 30), "204"), (3, time(10), time(11, 30), "204")],
+    "MA102": [(1, time(9), time(10, 30), "112"), (4, time(9), time(10, 30), "112")],
+    "PH103": [(2, time(14), time(15, 30), "Lab 3")],
+    "DT104": [(3, time(15), time(17), "Design studio")],
+    "CS201": [(1, time(11), time(12, 30), "301"), (3, time(13), time(14, 30), "301")],
+    "MA201": [(1, time(15, 45), time(17, 15), "220"), (4, time(11), time(12, 30), "220")],
+    "AI210": [(0, time(15), time(16, 30), "Lab 5"), (2, time(10), time(11, 30), "Lab 5")],
+    "EC105": [(1, time(14), time(15, 30), "108"), (4, time(15, 30), time(17), "108")],
+    "BI106": [(2, time(16), time(17, 30), "Biology lab")],
+    "EN107": [(0, time(12), time(13), "15"), (4, time(14), time(15), "15")],
+}
 
 # (course, title, body, author, hours ago, replies: [(body, author, hours ago, attached file or None)])
 THREADS = [
@@ -99,6 +131,8 @@ THREADS = [
     ("MA102", "Study group for integration?",
      "Anyone free on Thursday evening in the library to go through problem set 3?", "ananya", 50, []),
     ("PH103", "Lab 3 rescheduled?", "Is lab 3 still on Wednesday?", "riya", 1, []),
+    ("CS201", "Are trees on the midterm?", "Do we need to know balanced trees, or only binary search trees?",
+     "riya", 8, [("Binary search trees only. Balanced trees come after the midterm.", "meera", 6, None)]),
 ]
 
 
@@ -178,9 +212,11 @@ def seed(password):
                              location=location, description=description, creator=users[who],
                              course=courses[code] if code else None))
 
-    for code, weekday, start, end, room in RIYA_CLASSES:
-        db.session.add(ClassSlot(user=users["riya"], course=courses[code], weekday=weekday,
-                                 start_time=start, end_time=end, room=room))
+    for code, _name, members in COURSES:
+        for who in members:
+            for weekday, start, end, room in COURSE_TIMES[code]:
+                db.session.add(ClassSlot(user=users[who], course=courses[code], weekday=weekday,
+                                         start_time=start, end_time=end, room=room))
 
     for code, title, body, who, hours, replies in THREADS:
         thread = Thread(title=title, body=body, course=courses[code], author=users[who],

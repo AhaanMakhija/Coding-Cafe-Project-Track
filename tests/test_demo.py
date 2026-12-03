@@ -22,12 +22,12 @@ def test_seed_fills_every_table(app):
         return len(db.session.scalars(db.select(model)).all())
 
     assert count(User) == 6
-    assert count(Course) == 4
-    assert count(Event) == 15  # 4 campus-wide + 11 course events
-    assert count(ClassSlot) == 5
-    assert count(Thread) == 4
-    assert count(Post) == 4
-    assert count(Resource) == 12  # 11 library resources + 1 board attachment
+    assert count(Course) == 10
+    assert count(Event) == 25  # 4 campus-wide + 21 course events
+    assert count(ClassSlot) == 38  # every member of a course gets its weekly times
+    assert count(Thread) == 5
+    assert count(Post) == 5
+    assert count(Resource) == 19  # 18 library resources + 1 board attachment
     assert "riya@orbit-demo.edu" in result.output
     assert DEMO_PASSWORD in result.output
 
@@ -107,3 +107,22 @@ def test_demo_pdf_is_well_formed():
     xref = pdf[pdf.index(b"xref"):]
     first_offset = int(xref.split(b"\n")[3][:10])
     assert pdf[first_offset:].startswith(b"1 0 obj")
+
+
+def test_every_student_has_a_timetable_without_overlaps(app):
+    run_seed(app, "--password", DEMO_PASSWORD)
+    for user in db.session.scalars(db.select(User).filter_by(role="student")):
+        slots = sorted(user.class_slots, key=lambda s: (s.weekday, s.start_time))
+        assert slots, user.email
+        for first, second in zip(slots, slots[1:]):
+            if first.weekday == second.weekday:
+                assert first.end_time <= second.start_time, (user.email, first, second)
+        # Only courses they joined.
+        assert {s.course for s in slots} <= set(user.courses)
+
+
+def test_demo_events_never_double_book_a_venue(app):
+    from app.calendar.venues import find_clash
+    run_seed(app, "--password", DEMO_PASSWORD)
+    for event in db.session.scalars(db.select(Event).where(Event.location != "")):
+        assert find_clash(event.location, event.start_at, event.end_at, exclude_id=event.id) is None, event
