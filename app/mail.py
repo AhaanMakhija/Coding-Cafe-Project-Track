@@ -92,6 +92,11 @@ def register(app):
     """Set the outbox folder and add the /dev/outbox page."""
     app.config.setdefault("MAIL_OUTBOX", os.path.join(app.instance_path, "outbox"))
 
+    @app.context_processor
+    def email_status():
+        """Lets templates hide "Forgot password?" when no email could reach anyone."""
+        return {"email_can_arrive": email_can_arrive()}
+
     @app.route("/dev/outbox")
     def dev_outbox():
         if not outbox_page_available():
@@ -103,3 +108,8 @@ def outbox_page_available():
     """Whether /dev/outbox exists. It holds everyone's links, so only on a developer's
     own machine: never when real email is set up, and only when running with --debug."""
     return not current_app.config["MAIL_SERVER"] and (current_app.debug or current_app.testing)
+
+
+def email_can_arrive():
+    """True if a sent email can actually be read: a real mail server, or the dev outbox."""
+    return bool(current_app.config["MAIL_SERVER"]) or outbox_page_available()

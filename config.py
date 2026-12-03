@@ -36,6 +36,11 @@ class Config:
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") != "0"
     MAIL_SENDER = os.environ.get("MAIL_SENDER", "ORBIT <no-reply@orbit.local>")
 
+    # New accounts must click an emailed link before using ORBIT. Set
+    # REQUIRE_EMAIL_VERIFICATION=0 where no email can be delivered (e.g. a demo on
+    # the local Wi-Fi without --debug): accounts are then ready straight away.
+    REQUIRE_EMAIL_VERIFICATION = os.environ.get("REQUIRE_EMAIL_VERIFICATION", "1") != "0"
+
     # Uploaded files are stored on disk here, never in the database.
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 

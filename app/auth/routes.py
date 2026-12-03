@@ -3,7 +3,7 @@
 import time
 from urllib.parse import urlsplit
 
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.auth import bp
@@ -51,6 +51,10 @@ def note_email_sent(kind):
     session[f"last_{kind}_email"] = time.time()
 
 
+def verification_required():
+    return current_app.config["REQUIRE_EMAIL_VERIFICATION"]
+
+
 def send_verification(user):
     """Email the user a link to verify their address. Returns False if sending failed."""
     link = url_for("auth.verify_email", token=make_token(user, "verify-email"), _external=True)
@@ -65,7 +69,7 @@ def send_verification(user):
 @bp.before_app_request
 def require_verified_email():
     """Until someone clicks the link we emailed, every other page sends them to "check your email"."""
-    if (current_user.is_authenticated and not current_user.is_verified
+    if (verification_required() and current_user.is_authenticated and not current_user.is_verified
             and request.endpoint and request.endpoint not in OPEN_BEFORE_VERIFYING):
         return redirect(url_for("auth.verify_pending"))
     return None
@@ -85,10 +89,15 @@ def signup():
         role = "admin" if form.account_type.data == "admin" else "student"
         user = User(name=form.name.data, email=form.email.data, role=role)
         user.set_password(form.password.data)
+        if not verification_required():
+            user.mark_verified()  # verification is switched off: ready straight away
         db.session.add(user)
         db.session.commit()
 
         login_user(user)
+        if user.is_verified:
+            flash("Welcome to ORBIT! Your account is ready.", "success")
+            return redirect(url_for("auth.profile"))
         if not send_verification(user):
             flash("Your account is ready, but we couldn't send the email. Try “Send it again”.", "error")
         return redirect(url_for("auth.verify_pending"))
@@ -100,7 +109,7 @@ def signup():
 @login_required
 def verify_pending():
     """"Check your email" page, shown until the account is verified."""
-    if current_user.is_verified:
+    if current_user.is_verified or not verification_required():
         return redirect(url_for("auth.profile"))
     return render_template("auth/verify_pending.html", wait=wait_before_next_email("verify"),
                            show_outbox=outbox_page_available())
@@ -271,12 +280,13 @@ def update_details():
     user.name = form.name.data
     email_changed = form.email.data.lower() != user.email
     if email_changed:
-        # The new address has to be proved too, so the account is unverified until then.
         user.email = form.email.data
-        user.email_verified_at = None
+        if verification_required():
+            # The new address has to be proved too, so the account is unverified until then.
+            user.email_verified_at = None
     db.session.commit()
 
-    if email_changed:
+    if email_changed and not user.is_verified:
         if not send_verification(user):
             flash("Saved, but we couldn't send the email. Try “Send it again”.", "error")
         return redirect(url_for("auth.verify_pending"))

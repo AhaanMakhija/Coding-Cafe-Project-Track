@@ -502,3 +502,39 @@ def test_resend_reports_mail_errors(client, smtp):
         session["last_verify_email"] = 0  # skip the one-minute wait
     response = client.post("/auth/verify/resend", follow_redirects=True)
     assert "send the email just now" in response.get_data(as_text=True)
+
+
+# --- Verification switched off (e.g. a demo on the local Wi-Fi) ----------------------
+
+@pytest.fixture
+def no_verification(app):
+    app.config["REQUIRE_EMAIL_VERIFICATION"] = False
+
+
+def test_without_verification_new_accounts_are_ready_at_once(client, no_verification):
+    response = client.post("/auth/signup", data=SIGNUP)
+    assert response.headers["Location"] == "/auth/profile"
+    assert db.session.scalar(db.select(User)).is_verified
+    assert client.get("/courses/").status_code == 200
+    assert client.get("/auth/verify").headers["Location"] == "/auth/profile"
+    assert read_outbox() == []  # no email sent
+
+
+def test_without_verification_old_unverified_accounts_are_let_in(client, make_user, no_verification):
+    log_in(client, make_user(verified=False))
+    assert client.get("/courses/").status_code == 200
+
+
+def test_without_verification_changing_email_sends_nothing(client, student, no_verification):
+    log_in(client, student)
+    response = client.post("/auth/settings/details", data={"name": student.name, "email": "new@plaksha.edu.in"})
+    assert response.headers["Location"] == "/auth/settings"
+    assert student.is_verified and read_outbox() == []
+    assert "verification link" not in client.get("/auth/settings").get_data(as_text=True)
+
+
+def test_forgot_password_link_is_hidden_when_no_email_can_arrive(app, client):
+    app.testing = False  # no --debug, so no outbox page, and no mail server
+    assert b"Forgot password?" not in client.get("/auth/login").data
+    app.config["MAIL_SERVER"] = "smtp.example.edu"
+    assert b"Forgot password?" in client.get("/auth/login").data

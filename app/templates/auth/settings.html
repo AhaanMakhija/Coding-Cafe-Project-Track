@@ -14,7 +14,7 @@
       {{ account_form.hidden_tag() }}
       <div class="section-head section-head-tight"><h2>Your details</h2></div>
       {{ field(account_form.name) }}
-      {{ field(account_form.email, hint="Changing it sends a new verification link to the new address.") }}
+      {{ field(account_form.email, hint="Changing it sends a new verification link to the new address." if config.REQUIRE_EMAIL_VERIFICATION else None) }}
       <div class="btn-row">{{ account_form.submit(class="btn") }}</div>
     </form>
 

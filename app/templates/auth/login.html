@@ -18,7 +18,7 @@
       {{ field(form.password) }}
       <div class="login-row">
         <label class="check">{{ form.remember() }} {{ form.remember.label.text }}</label>
-        <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+        {% if email_can_arrive %}<a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>{% endif %}
       </div>
       <div class="btn-row">
         {{ form.submit(class="btn") }}
