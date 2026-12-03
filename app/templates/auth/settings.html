@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <p class="eyebrow"><a href="{{ url_for('auth.profile') }}">Profile</a> <span class="dot">●</span> Settings</p>
+    <h1>Account settings</h1>
+    <p class="lede">Change your name, email or password.</p>
+  </div>
+
+  <div class="settings-grid">
+    <form class="panel" method="post" action="{{ url_for('auth.update_details') }}" novalidate>
+      {{ account_form.hidden_tag() }}
+      <div class="section-head section-head-tight"><h2>Your details</h2></div>
+      {{ field(account_form.name) }}
+      {{ field(account_form.email, hint="Changing it sends a new verification link to the new address.") }}
+      <div class="btn-row">{{ account_form.submit(class="btn") }}</div>
+    </form>
+
+    <form class="panel" method="post" action="{{ url_for('auth.change_password') }}" novalidate>
+      {{ password_form.hidden_tag() }}
+      <div class="section-head section-head-tight"><h2>Password</h2></div>
+      {{ field(password_form.current_password) }}
+      {{ field(password_form.password, hint="At least 8 characters.") }}
+      {{ field(password_form.confirm) }}
+      <div class="btn-row">{{ password_form.submit(class="btn") }}</div>
+      <p class="count">Changing it logs you out on every other device.</p>
+    </form>
+  </div>
+{% endblock %}

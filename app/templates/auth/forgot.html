@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% from "_art.html" import orbit_art %}
+{% block title %}Forgot password{% endblock %}
+
+{% block content %}
+  <div class="split">
+    <div class="split-aside">
+      <p class="eyebrow">Forgot password</p>
+      <h1>Reset it by email.</h1>
+      <p class="lede">Type your account's email and we'll send a link to choose a new password.</p>
+      {{ orbit_art() }}
+    </div>
+
+    <form class="panel" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.email) }}
+      {% if show_outbox %}
+        <p class="dev-note">No mail server is set up, so the email will be in the
+          <a href="{{ url_for('dev_outbox') }}">outbox</a>.</p>
+      {% endif %}
+      <div class="btn-row">
+        {{ form.submit(class="btn") }}
+        <a href="{{ url_for('auth.login') }}">Back to log in</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

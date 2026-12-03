@@ -16,6 +16,7 @@ def runner(app):
 def student(app):
     user = User(name="Sam Student", email="student@plaksha.edu.in")
     user.set_password("correct-horse")
+    user.mark_verified()
     db.session.add(user)
     db.session.commit()
     return user

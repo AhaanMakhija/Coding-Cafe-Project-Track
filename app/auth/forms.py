@@ -13,6 +13,13 @@ from app.extensions import db
 from app.models import User
 
 
+# The rule for every new password: sign-up, reset and change.
+PASSWORD_RULES = [
+    DataRequired(),
+    Length(min=8, max=128, message="Password must be at least 8 characters."),
+]
+
+
 def strip_spaces(value):
     """Filter that removes spaces pasted around an input before it is validated."""
     return value.strip() if isinstance(value, str) else value
@@ -23,13 +30,7 @@ class SignupForm(FlaskForm):
     email = EmailField(
         "Email", filters=[strip_spaces], validators=[DataRequired(), Email(), Length(max=120)]
     )
-    password = PasswordField(
-        "Password",
-        validators=[
-            DataRequired(),
-            Length(min=8, max=128, message="Password must be at least 8 characters."),
-        ],
-    )
+    password = PasswordField("Password", validators=PASSWORD_RULES)
     confirm = PasswordField(
         "Confirm password",
         validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
@@ -60,3 +61,56 @@ class LoginForm(FlaskForm):
     password = PasswordField("Password", validators=[DataRequired()])
     remember = BooleanField("Keep me logged in")
     submit = SubmitField("Log in")
+
+
+class ForgotPasswordForm(FlaskForm):
+    email = EmailField("Email", filters=[strip_spaces], validators=[DataRequired(), Email()])
+    submit = SubmitField("Email me a reset link")
+
+
+class ResetPasswordForm(FlaskForm):
+    password = PasswordField("New password", validators=PASSWORD_RULES)
+    confirm = PasswordField(
+        "Confirm new password",
+        validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
+    )
+    submit = SubmitField("Set new password")
+
+
+class AccountForm(FlaskForm):
+    """Change your own name and email on the settings page."""
+
+    name = StringField("Name", filters=[strip_spaces], validators=[DataRequired(), Length(max=100)])
+    email = EmailField("Email", filters=[strip_spaces],
+                       validators=[DataRequired(), Email(), Length(max=120)])
+    submit = SubmitField("Save details")
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def validate_email(self, field):
+        taken = db.session.scalar(db.select(User).filter_by(email=field.data.lower()))
+        if taken and taken.id != self.user.id:
+            raise ValidationError("Another account already uses this email.")
+
+
+class ChangePasswordForm(FlaskForm):
+    """Change your own password. The current one is asked for, so someone who
+    finds a computer left logged in can't lock the owner out."""
+
+    current_password = PasswordField("Current password", validators=[DataRequired()])
+    password = PasswordField("New password", validators=PASSWORD_RULES)
+    confirm = PasswordField(
+        "Confirm new password",
+        validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
+    )
+    submit = SubmitField("Change password")
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def validate_current_password(self, field):
+        if not self.user.check_password(field.data):
+            raise ValidationError("That isn't your current password.")

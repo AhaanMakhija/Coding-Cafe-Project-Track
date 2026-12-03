@@ -157,6 +157,7 @@ def seed(password):
     for key, name, role in USERS:
         users[key] = User(name=name, email=f"{key}@{DEMO_DOMAIN}", role=role)
         users[key].set_password(password)
+        users[key].mark_verified()  # demo accounts skip the email step
     db.session.add_all(users.values())
 
     courses = {}

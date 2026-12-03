@@ -1,0 +1,9 @@
+Hi {{ user.name }},
+
+Welcome to ORBIT! Click this link to verify your email and finish setting up your account:
+
+{{ link }}
+
+The link works for 3 days. If you didn't sign up for ORBIT, you can ignore this email.
+
+ORBIT · Organized Resources, Boards, Info & Timetable

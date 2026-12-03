@@ -502,3 +502,17 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
   .nav button { white-space: nowrap; }
   .user-chip { display: none; }
 }
+
+/* ---------- Email: verification, password reset, settings, outbox ---------- */
+.login-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.login-row .check { margin-bottom: 0; }
+.dev-note {
+  border: 1.5px dashed var(--line-soft); background: var(--paper-sunk);
+  padding: 10px 12px; font-size: .9rem;
+}
+.profile-settings { margin-left: auto; }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+.mail { margin-bottom: 18px; }
+.mail-body { white-space: pre-line; overflow-wrap: anywhere; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.wrong-email { margin: 18px 0 0; }

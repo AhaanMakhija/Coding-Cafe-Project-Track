@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% from "_art.html" import orbit_art %}
+{% block title %}New password{% endblock %}
+
+{% block content %}
+  <div class="split">
+    <div class="split-aside">
+      <p class="eyebrow">Reset password</p>
+      <h1>Choose a new password.</h1>
+      <p class="lede">For <strong>{{ user.email }}</strong>. This logs you out on every other device.</p>
+      {{ orbit_art() }}
+    </div>
+
+    <form class="panel" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.password, hint="At least 8 characters.") }}
+      {{ field(form.confirm) }}
+      <div class="btn-row">{{ form.submit(class="btn") }}</div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_art.html" import orbit_art %}
+{% block title %}Check your email{% endblock %}
+
+{% block content %}
+  <div class="split">
+    <div class="split-aside">
+      <p class="eyebrow">One more step</p>
+      <h1>Check your email.</h1>
+      <p class="lede">We sent a link to <strong>{{ current_user.email }}</strong>. Click it to finish setting up your account.</p>
+      {{ orbit_art() }}
+    </div>
+
+    <div class="panel">
+      <h2>Didn't get it?</h2>
+      <p>Check your spam folder. The link works for 3 days.</p>
+      {% if show_outbox %}
+        <p class="dev-note">No mail server is set up, so emails are saved instead of sent.
+          <a href="{{ url_for('dev_outbox') }}">Open the outbox</a> to find the link.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('auth.resend_verification') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="btn-row">
+          <button type="submit" class="btn" {% if wait %}disabled{% endif %}>Send it again</button>
+          {% if wait %}<span class="count">You can ask again in {{ wait }} seconds.</span>{% endif %}
+        </div>
+      </form>
+      <p class="wrong-email">Typed the wrong email? <a href="{{ url_for('auth.settings') }}">Change it</a>
+        and we'll send a new link there.</p>
+    </div>
+  </div>
+{% endblock %}

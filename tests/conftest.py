@@ -35,6 +35,7 @@ def app(tmp_path):
     app = create_app(TestConfig)
     app.test_client_class = CookieOnlyClient
     app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
+    app.config["MAIL_OUTBOX"] = str(tmp_path / "outbox")  # emails are saved here, never sent
     with app.app_context():
         yield app
         db.session.remove()
@@ -52,9 +53,11 @@ def client(app):
 def make_user(app):
     """Factory fixture: call make_user(...) inside a test to save a user."""
 
-    def _make_user(email="student@plaksha.edu.in", role="student", name="Sam Student"):
+    def _make_user(email="student@plaksha.edu.in", role="student", name="Sam Student", verified=True):
         user = User(name=name, email=email, role=role)
         user.set_password(TEST_PASSWORD)
+        if verified:  # most tests aren't about email, so their users have clicked the link
+            user.mark_verified()
         db.session.add(user)
         db.session.commit()
         return user

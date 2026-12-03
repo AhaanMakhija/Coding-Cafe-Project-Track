@@ -4,7 +4,10 @@ Course is the hub: users enrol in courses, and (later) resources, class slots
 and forum threads all belong to a course.
 """
 
-from datetime import datetime, timezone
+import hashlib
+import hmac
+import math
+from datetime import datetime, timedelta, timezone
 
 from flask_login import UserMixin
 from sqlalchemy.orm import validates
@@ -23,6 +26,20 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 def utc_now():
     """Current time in UTC, used as the default for created_at columns."""
     return datetime.now(timezone.utc)
+
+
+def utc_naive():
+    """Current UTC time without a timezone, which is how SQLite gives datetimes back.
+
+    Used for times the code compares later (lockouts), because Python refuses to
+    compare a datetime that has a timezone with one that does not.
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+# Wrong passwords in a row before an account is locked, and for how long.
+MAX_FAILED_LOGINS = 5
+LOCKOUT = timedelta(minutes=15)
 
 
 def split_tags(text):
@@ -47,6 +64,9 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(10), nullable=False, default="student")
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    email_verified_at = db.Column(db.DateTime)  # empty until they click the emailed link
+    failed_logins = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime)  # UTC; empty when not locked
 
     courses = db.relationship("Course", secondary=enrollment, back_populates="students")
     resources = db.relationship("Resource", back_populates="uploader")
@@ -72,21 +92,79 @@ class User(UserMixin, db.Model):
     def is_admin(self):
         return self.role == "admin"
 
+    @property
+    def is_verified(self):
+        return self.email_verified_at is not None
+
+    def mark_verified(self):
+        self.email_verified_at = utc_naive()
+
     def set_password(self, password):
-        """Hash and store a password; the plain text is never saved."""
+        """Hash and store a password; the plain text is never saved.
+
+        This also changes password_fingerprint, which logs the account out on
+        every other device and makes old password-reset links stop working.
+        """
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    @property
+    def password_fingerprint(self):
+        """A short value that changes whenever the password changes.
+
+        It is a hash of the password hash, so it reveals nothing about the password.
+        """
+        return hashlib.sha256(self.password_hash.encode()).hexdigest()[:16]
+
+    def get_id(self):
+        """What Flask-Login stores in the login cookie: "<id>:<password fingerprint>".
+
+        Storing only the id would keep a stolen or old login cookie working
+        after the password is changed. With the fingerprint in it, load_user()
+        rejects every cookie made before the change.
+        """
+        return f"{self.id}:{self.password_fingerprint}"
+
+    # --- Locking after too many wrong passwords ----------------------------------
+
+    def lock_minutes_left(self, now=None):
+        """Minutes until the account unlocks (rounded up), or 0 if it isn't locked."""
+        now = now or utc_naive()
+        if self.locked_until is None or self.locked_until <= now:
+            return 0
+        return math.ceil((self.locked_until - now).total_seconds() / 60)
+
+    def record_failed_login(self, now=None):
+        """Count a wrong password; the MAX_FAILED_LOGINS-th in a row locks the account."""
+        self.failed_logins = (self.failed_logins or 0) + 1
+        if self.failed_logins >= MAX_FAILED_LOGINS:
+            self.locked_until = (now or utc_naive()) + LOCKOUT
+            self.failed_logins = 0  # a fresh count once the lock ends
+
+    def clear_failed_logins(self):
+        self.failed_logins = 0
+        self.locked_until = None
 
     def __repr__(self):
         return f"<User {self.email} ({self.role})>"
 
 
 @login_manager.user_loader
-def load_user(user_id):
-    """Flask-Login stores only the user's id in the session cookie; this turns it back into a User."""
-    return db.session.get(User, int(user_id))
+def load_user(cookie_id):
+    """Turn the "<id>:<fingerprint>" in the login cookie back into a User.
+
+    Returns None (logged out) if the cookie is malformed, the account is gone,
+    or the password changed after the cookie was made.
+    """
+    user_id, _, fingerprint = cookie_id.partition(":")
+    if not user_id.isdigit():
+        return None
+    user = db.session.get(User, int(user_id))
+    if user is None or not hmac.compare_digest(user.password_fingerprint, fingerprint):
+        return None
+    return user
 
 
 class Course(db.Model):

@@ -13,6 +13,7 @@
         <p class="mono profile-email">{{ user.email }}
           <span class="stamp {{ '' if user.is_staff else 'stamp-teal' }}">{{ user.role | capitalize }}</span></p>
       </div>
+      <a class="btn btn-ghost btn-sm profile-settings" href="{{ url_for('auth.settings') }}">Account settings</a>
     </div>
   </div>
 

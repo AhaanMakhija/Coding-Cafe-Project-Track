@@ -1,0 +1,9 @@
+Hi {{ user.name }},
+
+Someone asked to reset the password for your ORBIT account. Click this link to choose a new one:
+
+{{ link }}
+
+The link works for one hour and only once. If you didn't ask for this, ignore this email: your password stays the same.
+
+ORBIT · Organized Resources, Boards, Info & Timetable

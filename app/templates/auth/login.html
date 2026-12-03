@@ -16,7 +16,10 @@
       {{ form.hidden_tag() }}
       {{ field(form.email) }}
       {{ field(form.password) }}
-      <label class="check">{{ form.remember() }} {{ form.remember.label.text }}</label>
+      <div class="login-row">
+        <label class="check">{{ form.remember() }} {{ form.remember.label.text }}</label>
+        <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+      </div>
       <div class="btn-row">
         {{ form.submit(class="btn") }}
         <span>New here? <a href="{{ url_for('auth.signup') }}">Create an account</a></span>

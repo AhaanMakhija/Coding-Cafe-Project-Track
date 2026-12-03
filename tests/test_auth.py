@@ -26,6 +26,7 @@ def login(client, email="student@plaksha.edu.in", password=PASSWORD, next_url=No
 def student(app):
     user = User(name="Sam Student", email="student@plaksha.edu.in")
     user.set_password(PASSWORD)
+    user.mark_verified()
     db.session.add(user)
     db.session.commit()
     return user
@@ -37,17 +38,19 @@ def test_signup_page_loads(client):
     assert client.get("/auth/signup").status_code == 200
 
 
-def test_signup_creates_student_and_logs_in(client):
+def test_signup_creates_student_and_asks_to_verify(client):
     response = signup(client, email="New@Plaksha.edu.in")
     assert response.status_code == 302
-    assert response.headers["Location"] == "/auth/profile"
+    assert response.headers["Location"] == "/auth/verify"
 
     user = db.session.scalar(db.select(User).filter_by(email="new@plaksha.edu.in"))
     assert user is not None
     assert user.role == "student"
     assert user.password_hash != PASSWORD
+    assert not user.is_verified
 
-    assert b"New User" in client.get("/auth/profile").data  # already logged in
+    # Logged in, but held on "check your email" until the link is clicked.
+    assert b"Check your email." in client.get("/auth/verify").data
 
 
 def test_signup_rejects_duplicate_email(client, student):
