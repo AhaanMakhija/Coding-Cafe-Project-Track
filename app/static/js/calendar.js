@@ -1,5 +1,5 @@
 // ORBIT calendar: draws FullCalendar and wires up the layer toggles.
-// The data comes from two JSON routes, whose URLs are read from data-* attributes
+// The data comes from three JSON routes, whose URLs are read from data-* attributes
 // on #calendar so this file never hard-codes a URL.
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -14,10 +14,16 @@ document.addEventListener("DOMContentLoaded", () => {
     classes: { id: "classes", url: el.dataset.classesUrl,      color: "#e2552d", textColor: "#fbf8f2" },
   };
 
-  // A 7-column week grid is unreadable on a phone, so narrow screens get a list.
-  // Same 760px as the phone layout in orbit.css.
+  // Phones (same 760px as the phone layout in orbit.css) can't fit seven columns:
+  // they get a 3-day grid instead of the week, and a month of coloured dots
+  // (the "cal-narrow" class in orbit.css). Tablets and computers get the full week.
   const isNarrow = () => window.innerWidth < 760;
-  let autoList = isNarrow();  // true while the list view is there because the screen is narrow
+  const gridView = () => (isNarrow() ? "timeGridThreeDay" : "timeGridWeek");
+  const toolbarFor = () => ({
+    left: "prev,next today",
+    center: "title",
+    right: `dayGridMonth,${gridView()},listWeek`,
+  });
 
   const calendar = new FullCalendar.Calendar(el, {
     initialView: isNarrow() ? "listWeek" : "timeGridWeek",
@@ -27,30 +33,47 @@ document.addEventListener("DOMContentLoaded", () => {
     slotMinTime: "07:00:00",
     slotMaxTime: "24:00:00",     // late deadlines (e.g. 11 PM) must still show
     allDaySlot: false,
+    views: {
+      timeGridThreeDay: { type: "timeGrid", duration: { days: 3 }, buttonText: "3 days" },
+    },
     // 12-hour times with AM/PM everywhere, matching the rest of ORBIT ("2:30 PM").
     // meridiem must be set, or FullCalendar shortens "2:30 PM" to "2:30p" or drops it.
-    eventTimeFormat: { hour: "numeric", minute: "2-digit", meridiem: "short", hour12: true },
-    slotLabelFormat: { hour: "numeric", minute: "2-digit", meridiem: "short", hour12: true },
-    headerToolbar: {
-      left: "prev,next today",
-      center: "title",
-      right: "dayGridMonth,timeGridWeek,listWeek",
-    },
+    // omitZeroMinute turns "10:00 AM" into "10 AM", which fits in small blocks.
+    eventTimeFormat: { hour: "numeric", minute: "2-digit", omitZeroMinute: true, meridiem: "short", hour12: true },
+    slotLabelFormat: { hour: "numeric", omitZeroMinute: true, meridiem: "short", hour12: true },
+    headerToolbar: toolbarFor(),
     buttonText: { today: "Today", month: "Month", week: "Week", list: "List" },
+    // The day numbers (and, on phones, whole days in Month) open that day's list.
+    navLinks: true,
+    navLinkDayClick: (date) => calendar.changeView("listDay", date),
+    dateClick: ({ date, view }) => {
+      if (isNarrow() && view.type === "dayGridMonth") calendar.changeView("listDay", date);
+    },
     eventSources: Object.values(sources),
-    // Turning a phone or tablet (or resizing a window) swaps week and list to fit.
-    // It only switches back to the week grid if it picked the list itself, so a
-    // list someone chose on purpose stays.
+    datesSet: ({ view }) => showEndTimes(view),
+    // Turning a phone or tablet (or resizing a window) swaps in the grid that fits.
     windowResize: ({ view }) => {
-      if (isNarrow() && view.type === "timeGridWeek") {
-        calendar.changeView("listWeek");
-        autoList = true;
-      } else if (!isNarrow() && view.type === "listWeek" && autoList) {
-        calendar.changeView("timeGridWeek");
-        autoList = false;
+      fitToScreen();
+      showEndTimes(view);
+      if (view.type === "timeGridWeek" || view.type === "timeGridThreeDay") {
+        calendar.changeView(gridView());
       }
     },
   });
+
+  function fitToScreen() {
+    el.classList.toggle("cal-narrow", isNarrow());
+    calendar.setOption("headerToolbar", toolbarFor());
+  }
+
+  // A small block on a phone's time grid only has room for its start time ("9 AM");
+  // everywhere else, including lists, shows "9 AM – 10:30 AM".
+  function showEndTimes(view) {
+    const wanted = !(isNarrow() && view.type.startsWith("timeGrid"));
+    if (calendar.getOption("displayEventEnd") !== wanted) calendar.setOption("displayEventEnd", wanted);
+  }
+
+  fitToScreen();
   calendar.render();
 
   // Layer toggles: add or remove that layer's event source.

@@ -470,6 +470,18 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
 .fc .fc-event { border-radius: 0; font-weight: 600; }
 .fc a { text-decoration: none; }
 
+/* Phones (calendar.js adds .cal-narrow): Month shows a coloured dot per event,
+   because times and titles can't fit in a 50px-wide day. Tap a day to see its list. */
+.cal-narrow .fc-daygrid-day-events { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 4px 6px; min-height: 14px; }
+.cal-narrow .fc-daygrid-event-harness { margin: 0 !important; }
+.cal-narrow .fc-daygrid-event { padding: 0; margin: 0; }
+.cal-narrow .fc-daygrid-event .fc-event-time,
+.cal-narrow .fc-daygrid-event .fc-event-title { display: none; }
+.cal-narrow .fc-daygrid-event-dot { margin: 0; border-width: 5px; }
+.cal-narrow .fc-daygrid-day { cursor: pointer; }
+/* Small time-grid blocks: tighter text so the course code shows. */
+.cal-narrow .fc-timegrid-event .fc-event-main { padding: 1px 3px; font-size: .78rem; line-height: 1.2; }
+
 /* ---------- Footer ---------- */
 
 .site-footer { border-top: 1.5px solid var(--line); padding: 20px 0; font: .78rem var(--font-mono); color: var(--ink-muted); }
