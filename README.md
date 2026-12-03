@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 320 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export and an admin role.
+> Status: **Complete and polished.** All modules built, 384 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -15,18 +15,18 @@ Course notes, slides and past papers are scattered across Drive folders, WhatsAp
 
 | Module | What you can do | Status |
 | --- | --- | --- |
-| **Accounts** | Sign up, log in, see your profile. Three roles: student, staff and admin. | ✅ Built |
+| **Accounts** | Sign up and verify your email with an emailed link, log in, reset a forgotten password by email, and change your name, email or password in settings. Five wrong passwords lock an account for 15 minutes. Three roles: student, staff and admin. | ✅ Built |
 | **Courses** | Browse the catalogue, join and leave the courses you take. Staff create courses. | ✅ Built |
 | **Resource library** | Upload files (PDF, DOCX, PPTX, PNG, JPG; 10 MB max) or save links (Google Drive, OneDrive, YouTube, any web page). Staff uploads are stamped **official**. Search titles and tags, filter by type and source, edit or delete your own. | ✅ Built |
 | **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Two events can't book the same venue at the same time. Download any course's calendar as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
 | **Boards** | A discussion board per course. Start threads, reply, and attach files to replies (attachments also appear in the library, tagged `#board`). Staff replies are stamped so answers stand out. Authors and staff can delete. | ✅ Built |
-| **Admin** | Admins see every account with its courses and activity, search and filter them, and change any account's name, email, role or password. | ✅ Built |
+| **Admin** | Admins see every account with its courses and activity, search and filter them, and change any account's name, email, role or password. They can also mark an email verified or unlock a locked account. | ✅ Built |
 
 ### Stretch goals
 
 - ~~Export your calendar as an `.ics` file for Google/Outlook~~ ✅ done, per course
 - Pick files straight from Google Drive using Google sign-in
-- Email reminders before events
+- Email reminders before events (the mail module is ready)
 - Upvotes and reporting on posts
 
 ## Getting started
@@ -56,6 +56,19 @@ flask --app app run --debug
 ```
 
 Open <http://127.0.0.1:5000>. The database (`instance/orbit.db`) and its tables are created automatically on first run.
+
+### Email
+
+New accounts verify their email by clicking a link, and forgotten passwords are reset with an emailed link. Out of the box no mail server is set up, so ORBIT **saves** each email instead of sending it: open <http://127.0.0.1:5000/dev/outbox> to read them and click the links. That page only exists while running with `--debug`.
+
+To send real email, set the `MAIL_*` variables (see [Configuration](#configuration)). For Gmail, turn on 2-step verification, create an *app password*, then:
+
+```bash
+# Windows (PowerShell)
+$env:MAIL_SERVER="smtp.gmail.com"; $env:MAIL_USERNAME="you@gmail.com"; $env:MAIL_PASSWORD="your-app-password"
+# macOS / Linux
+export MAIL_SERVER=smtp.gmail.com MAIL_USERNAME=you@gmail.com MAIL_PASSWORD=your-app-password
+```
 
 ### Roles: student, staff and admin
 
@@ -89,9 +102,9 @@ It prints six demo accounts (three students, two staff, one admin) and one share
 | `meera@orbit-demo.edu` | Staff: create courses, post campus-wide events |
 | `admin@orbit-demo.edu` | Admin: the Admin page with every account |
 
-Every course has its own sample events (exams, deadlines, office hours, a study group). Dates are worked out from today, so events are always coming up and posts are always recent. Log in as two accounts in two different browsers to see one account's changes appear for the other on refresh.
+Demo accounts are already verified, so they skip the email step. Every course has its own sample events (exams, deadlines, office hours, a study group). Dates are worked out from today, so events are always coming up and posts are always recent. Log in as two accounts in two different browsers to see one account's changes appear for the other on refresh.
 
-> **Upgrading from an earlier version?** The database layout changed (events can belong to a course; accounts record when they joined). Run `flask --app app seed-demo --reset`, or delete `instance/orbit.db`, so the tables are recreated.
+> **Upgrading from an earlier version?** The database layout changed (accounts now record email verification and failed logins). Everyone is logged out once, because login cookies changed format. Run `flask --app app seed-demo --reset`, or delete `instance/orbit.db`, so the tables are recreated.
 
 The command refuses to run on a database that already has accounts. `--reset` replaces everything after asking for confirmation, and `--password` sets the password instead of generating a random one.
 
@@ -104,6 +117,11 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 | `SECRET_KEY` | Signs login cookies and CSRF tokens | A development-only value |
 | `DATABASE_URL` | Database location (any SQLAlchemy URL) | SQLite file at `instance/orbit.db` |
 | `ADMIN_SIGNUP_CODE` | Code needed to sign up as an admin | `admin` (demo only) |
+| `MAIL_SERVER` | SMTP server for sending email, e.g. `smtp.gmail.com` | Empty: emails are saved to `instance/outbox/` |
+| `MAIL_PORT` | SMTP port | `587` |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Login for the mail server (for Gmail, an app password) | Empty |
+| `MAIL_USE_TLS` | Encrypt the connection (`0` to turn off) | On |
+| `MAIL_SENDER` | The "From" address | `ORBIT <no-reply@orbit.local>` |
 
 ### Running the tests
 
@@ -111,7 +129,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-320 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, error pages and the demo command. Tests use an in-memory database and a temporary upload folder, so they never touch your real data.
+384 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -128,7 +146,8 @@ Coverage is 99%. The only lines not run are the `__repr__` methods used when deb
 | Web framework | Flask, one Blueprint per feature |
 | Templates and styling | Jinja2 + a hand-written stylesheet (`app/static/css/orbit.css`) |
 | Database | SQLite via Flask-SQLAlchemy |
-| Auth | Flask-Login + Werkzeug password hashing |
+| Auth | Flask-Login + Werkzeug password hashing; itsdangerous (comes with Flask) for signed email links |
+| Email | Python's `smtplib`, or a local outbox when no server is set |
 | Forms | Flask-WTF (validation + CSRF protection) |
 | Calendar UI | FullCalendar 6, fed by two JSON routes |
 | Tests | pytest + Flask's test client |
@@ -158,7 +177,7 @@ Browser (Jinja pages + FullCalendar)
 
 | Table | Key fields | Rules enforced by the database |
 | --- | --- | --- |
-| `User` | name, email, password_hash, role, created_at | Email unique (stored lower-case); role is student, staff or admin |
+| `User` | name, email, password_hash, role, created_at, email_verified_at, failed_logins, locked_until | Email unique (stored lower-case); role is student, staff or admin |
 | `Course` | code, name, term | Code unique per term |
 | `enrollment` | user_id, course_id | Many-to-many link between users and courses |
 | `Resource` | title, kind, file_path *or* url, type, tags, is_official | Exactly one of file_path / url, matching kind |
@@ -175,8 +194,10 @@ app/
   extensions.py      db, login_manager, csrf
   errors.py          friendly 400/403/404/405/413/500 pages
   demo.py            `flask seed-demo` sample data
+  mail.py            send_email(): SMTP, or the local outbox and /dev/outbox
   models.py          the eight tables
-  auth/              sign up, log in, log out, profile, `flask make-staff`
+  auth/              sign up, verify email, log in/out, password reset, settings, `flask make-staff`
+    tokens.py          signed, expiring links for the emails
   resources/         courses, enrollment, uploads and links, search, edit/delete
     storage.py         safe file saving (allow-list, random names)
     queries.py         search and filter logic
@@ -189,7 +210,7 @@ app/
   admin/             all accounts, details and editing (admins only)
   permissions.py     who may post, edit and delete (shared by library and boards)
   template_filters.py  "3 files", "3 hours ago" helpers for templates
-  templates/         Jinja pages, one folder per Blueprint
+  templates/         Jinja pages, one folder per Blueprint; email/ holds the email texts
   static/            orbit.css, calendar.js
 tests/               pytest, one file per area
 uploads/             saved files (git-ignored)
@@ -210,7 +231,12 @@ requirements.txt
 | Dangerous uploads | Allow-list of file types, 10 MB limit, random stored names (no `../` tricks or overwrites), always served as downloads |
 | Malicious links | Only `http://` and `https://` links are accepted, so `javascript:` links are rejected |
 | Redirect to a fake site after login | `?next=` only accepts paths on ORBIT itself |
-| Account discovery | Wrong email and wrong password give the same login error |
+| Account discovery | Wrong email and wrong password give the same login error; "Forgot password" gives the same answer whether or not the account exists |
+| Password guessing | Five wrong passwords in a row lock the account for 15 minutes (even the right password is refused until then) |
+| Fake sign-ups with someone else's email | The account stays held on "check your email" until the link sent to that address is clicked |
+| Forged or reused email links | Links are signed with `SECRET_KEY` and expire (3 days to verify, 1 hour to reset). A reset link is tied to the current password, so it works once; a verify link is tied to the email it was sent to |
+| A stolen login cookie, or a forgotten logged-in computer | Login cookies include a fingerprint of the password, so changing or resetting it logs out every other device. Changing your password asks for the current one |
+| Inbox flooding | One verification or reset email per minute from each browser |
 | Script injection | Jinja escapes all user text; user text is never placed inside JavaScript |
 | Cookie theft and cross-site requests | Login cookies are `HttpOnly` (hidden from JavaScript) and `SameSite=Lax` (not sent with forms from other sites) |
 | Browser guessing file types, clickjacking | `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` on every response |
@@ -229,7 +255,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role | ✅ Changes done (320 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (384 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations
@@ -242,7 +268,8 @@ Honest notes on what ORBIT does not do yet, and what would come next:
 - **Events fit within one day.** The form has one date with a start and end time; multi-day events aren't supported.
 - **Weekly classes don't block venues.** Many students list the same lecture in the same room, so only one-off events take part in the clash check.
 - **No pagination.** Long libraries and boards show every item on one page.
-- **No password reset or email.** These would need an email service.
+- **Lockout is per account.** Someone who knows your email could lock you out for 15 minutes on purpose; a reset link unlocks it at once. Limiting by IP address as well would need a shared store such as Redis.
+- **No email reminders yet.** The mail module could send them, but that needs a scheduled job.
 
 ## Design decisions
 
@@ -259,6 +286,9 @@ Honest notes on what ORBIT does not do yet, and what would come next:
 - **`.ics` written by hand.** The iCalendar format is plain text; ORBIT needs only a handful of its rules (escaping, line folding, weekly repeats), so a small module is easier to explain than a library.
 - **Admin code from config.** It defaults to `admin` for demos, but a real deployment sets `ADMIN_SIGNUP_CODE` to a secret, so the code in a public repository unlocks nothing.
 - **Demo data is generated, not copied in.** `flask seed-demo` builds data relative to today, so the demo always looks current, and it refuses to overwrite real data unless told to.
+- **Signed links instead of stored codes.** Verify and reset links carry the user's id and a check value, signed with `SECRET_KEY` (itsdangerous). Nothing extra is stored, and a link can't be changed without breaking the signature. Each link is tied to something that changes once it has done its job (the email, the password), which makes it single-use without a "used" column.
+- **A local outbox instead of requiring a mail account.** Real SMTP needs credentials that shouldn't be in the repository. Saving emails to files means anyone can clone ORBIT and try sign-up and reset straight away, and the same `send_email()` call sends real email once `MAIL_SERVER` is set.
+- **Verify after sign-up, not before.** The account is created and logged in at once, then held on "check your email". That lets you resend the link or fix a mistyped address without starting over.
 - **Own stylesheet instead of a CSS framework.** A "campus catalogue" look (paper, ink, index cards, rubber stamps) that is specific to ORBIT; colours and fonts are variables at the top of `orbit.css`.
 
 ## Author
