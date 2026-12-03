@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 384 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 386 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -129,7 +129,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-384 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+386 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -137,7 +137,7 @@ To see which lines the tests run:
 pytest -q --cov=app --cov-report=term-missing
 ```
 
-Coverage is 99%. The only lines not run are the `__repr__` methods used when debugging. Failure paths are tested on purpose, for example a database save that fails after a file was written, to check the file is cleaned up.
+Coverage is 99%. The lines not run are the `__repr__` methods used when debugging and two back-up permission checks in the calendar that the form's dropdown already makes unreachable. Failure paths are tested on purpose, for example a database save that fails after a file was written, to check the file is cleaned up.
 
 ## Tech stack
 
@@ -255,7 +255,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (384 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (386 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations

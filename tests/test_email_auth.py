@@ -488,3 +488,17 @@ def test_admin_new_password_also_unlocks(client, admin, student):
     log_in(client, admin)
     admin_edit(client, student, new_password="set-by-admin")
     assert student.lock_minutes_left() == 0
+
+
+def test_forgot_password_page_loads(client):
+    page = client.get("/auth/forgot").get_data(as_text=True)
+    assert "Reset it by email." in page and 'href="/dev/outbox"' in page
+
+
+def test_resend_reports_mail_errors(client, smtp):
+    client.post("/auth/signup", data=SIGNUP)
+    smtp.fail = True
+    with client.session_transaction() as session:
+        session["last_verify_email"] = 0  # skip the one-minute wait
+    response = client.post("/auth/verify/resend", follow_redirects=True)
+    assert "send the email just now" in response.get_data(as_text=True)
