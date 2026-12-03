@@ -14,8 +14,13 @@ document.addEventListener("DOMContentLoaded", () => {
     classes: { id: "classes", url: el.dataset.classesUrl,      color: "#e2552d", textColor: "#fbf8f2" },
   };
 
+  // A 7-column week grid is unreadable on a phone, so narrow screens get a list.
+  // Same 760px as the phone layout in orbit.css.
+  const isNarrow = () => window.innerWidth < 760;
+  let autoList = isNarrow();  // true while the list view is there because the screen is narrow
+
   const calendar = new FullCalendar.Calendar(el, {
-    initialView: window.innerWidth < 760 ? "listWeek" : "timeGridWeek",
+    initialView: isNarrow() ? "listWeek" : "timeGridWeek",
     firstDay: 1,                 // weeks start on Monday
     nowIndicator: true,
     height: "auto",
@@ -33,6 +38,18 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     buttonText: { today: "Today", month: "Month", week: "Week", list: "List" },
     eventSources: Object.values(sources),
+    // Turning a phone or tablet (or resizing a window) swaps week and list to fit.
+    // It only switches back to the week grid if it picked the list itself, so a
+    // list someone chose on purpose stays.
+    windowResize: ({ view }) => {
+      if (isNarrow() && view.type === "timeGridWeek") {
+        calendar.changeView("listWeek");
+        autoList = true;
+      } else if (!isNarrow() && view.type === "listWeek" && autoList) {
+        calendar.changeView("timeGridWeek");
+        autoList = false;
+      }
+    },
   });
   calendar.render();
 

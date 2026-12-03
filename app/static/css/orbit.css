@@ -476,6 +476,15 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
 
 /* ---------- Small screens ---------- */
 
+/* ---------- Tablets (and small laptops) ---------- */
+@media (max-width: 1024px) {
+  /* The week grid needs the full width, so the side lists move below it, side by side. */
+  .cal-layout { grid-template-columns: 1fr; }
+  .cal-side { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .cal-side .section-head-tight.spaced { margin-top: 0; }
+  .admin-layout { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 760px) {
   .split, .hero { grid-template-columns: 1fr; }
   .hero .orbit-art { max-width: 220px; justify-self: start; }
@@ -483,7 +492,8 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
   .modules { grid-template-columns: 1fr; }
   .module { border-right: 0; border-bottom: 1.5px solid var(--line); }
   .module:last-child { border-bottom: 0; }
-  .cal-layout, .admin-layout { grid-template-columns: 1fr; }
+  .cal-side { grid-template-columns: 1fr; }
+  .cal-side .section-head-tight.spaced { margin-top: 32px; }
   .toolbar-admin { grid-template-columns: 1fr auto; }
   .field-pair { grid-template-columns: 1fr; gap: 0; }
   .fc .fc-toolbar { flex-direction: column; gap: 8px; }
@@ -500,6 +510,21 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
   .nav a:first-child { padding-left: 0; }
   .nav form { margin-left: auto; }
   .nav button { white-space: nowrap; }
+  /* Everything stays on one line; a long name is the part that gives way ("Prof. Meera R…"). */
+  .nav > * { flex-shrink: 0; }
+  .nav .nav-user { flex-shrink: 1; min-width: 0; }
+  .nav-user span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Admin table: each account becomes a small card, with labels from data-label. */
+  .data-table thead { display: none; }
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
+  .data-table tr { border-bottom: 1.5px solid var(--line-soft); padding: 12px 0; }
+  .data-table td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 76px 1fr; gap: 8px; overflow-wrap: anywhere; }
+  .data-table td:first-child { display: block; padding-bottom: 6px; }
+  .data-table td > .stamp { justify-self: start; }
+  .data-table td[data-label]::before {
+    content: attr(data-label); font: 600 .68rem var(--font-mono);
+    letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); padding-top: 3px;
+  }
   .user-chip { display: none; }
 }
 
@@ -516,3 +541,17 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
 .mail-body { white-space: pre-line; overflow-wrap: anywhere; border-top: 1px solid var(--line-soft); padding-top: 14px; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .wrong-email { margin: 18px 0 0; }
+
+/* ---------- Touch screens (phones and tablets) ----------
+   "pointer: coarse" means the main input is a finger, not a mouse. Fingers need
+   targets about 44px tall, and iPhones zoom into any text box whose text is
+   smaller than 16px, which then leaves the page zoomed in. */
+@media (pointer: coarse) {
+  .btn, .btn-sm { min-height: 44px; justify-content: center; }
+  .nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layer, .check { min-height: 44px; }
+  .layer input, .check input { width: 22px; height: 22px; }
+  .fc .fc-button { min-height: 44px; min-width: 44px; }
+  .field input, .field select, .field textarea, .toolbar input, .toolbar select { font-size: 16px; }
+  .slot-list a, .eyebrow a { display: inline-block; padding: 6px 0; }
+}

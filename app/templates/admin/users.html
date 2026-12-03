@@ -39,10 +39,10 @@
                 {% if u.id == current_user.id %}<span class="count">(you)</span>{% endif %}
                 {% if not u.is_verified %}<span class="stamp">Unverified</span>{% endif %}
                 {% if u.lock_minutes_left() %}<span class="stamp">Locked</span>{% endif %}</td>
-              <td class="mono">{{ u.email }}</td>
-              <td><span class="stamp {{ 'stamp-teal' if u.role == 'student' else '' }}">{{ u.role }}</span></td>
-              <td>{{ u.courses | map(attribute="code") | join(", ") or "—" }}</td>
-              <td class="mono">{{ u.created_at | timeago }}</td>
+              <td class="mono" data-label="Email">{{ u.email }}</td>
+              <td data-label="Role"><span class="stamp {{ 'stamp-teal' if u.role == 'student' else '' }}">{{ u.role }}</span></td>
+              <td data-label="Courses">{{ u.courses | map(attribute="code") | join(", ") or "—" }}</td>
+              <td class="mono" data-label="Joined">{{ u.created_at | timeago }}</td>
             </tr>
           {% endfor %}
         </tbody>
