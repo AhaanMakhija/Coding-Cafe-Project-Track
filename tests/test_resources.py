@@ -63,6 +63,7 @@ def uploaded_files(app):
     ("page.html", False), ("image.svg", False), ("virus.exe", False),
     ("script.py", False), ("notes", False), ("", False),
     ("notes.pdf.exe", False),  # only the last extension counts
+    (".pdf", True), ("notes.", False), ("folder.pdf/notes", False),
 ])
 def test_is_allowed_file(filename, allowed):
     assert is_allowed_file(filename) is allowed
@@ -124,6 +125,21 @@ def test_disallowed_file_type_is_rejected(app, client, student, course):
     response = upload(client, course, filename="page.html", content=b"<script>alert(1)</script>")
     assert response.status_code == 200
     assert b"Allowed types" in response.data
+    assert db.session.query(Resource).count() == 0
+    assert uploaded_files(app) == []
+
+
+def test_file_named_only_dot_pdf_is_saved_not_a_crash(app, client, student, course):
+    # Used to pass the form's check and then crash in save_upload with a 500.
+    log_in(client, student)
+    assert upload(client, course, filename=".pdf").status_code == 302
+    assert [name.endswith(".pdf") for name in uploaded_files(app)] == [True]
+
+
+def test_empty_file_is_rejected(app, client, student, course):
+    log_in(client, student)
+    response = upload(client, course, filename="empty.pdf", content=b"")
+    assert b"This file is empty." in response.data
     assert db.session.query(Resource).count() == 0
     assert uploaded_files(app) == []
 

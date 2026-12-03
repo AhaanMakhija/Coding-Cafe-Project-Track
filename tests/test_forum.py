@@ -248,6 +248,14 @@ def test_disallowed_attachment_is_rejected(app, client, student, thread):
     assert uploaded_files(app) == []
 
 
+def test_empty_attachment_is_rejected(app, client, student, thread):
+    log_in(client, student)
+    response = post_reply(client, thread, file=("empty.pdf", b""))
+    assert response.status_code == 400
+    assert "This file is empty." in response.get_data(as_text=True)
+    assert uploaded_files(app) == []
+
+
 def test_oversized_attachment_gets_413(client, student, thread):
     log_in(client, student)
     big = b"0" * (10 * 1024 * 1024 + 1)

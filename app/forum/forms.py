@@ -3,10 +3,10 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
 from wtforms import StringField, SubmitField, TextAreaField
-from wtforms.validators import DataRequired, Length
+from wtforms.validators import DataRequired, Length, ValidationError
 
 from app.auth.forms import strip_spaces
-from app.resources.storage import ALLOWED_EXTENSIONS
+from app.resources.storage import ALLOWED_EXTENSIONS, is_empty_file
 
 
 class ThreadForm(FlaskForm):
@@ -26,3 +26,7 @@ class ReplyForm(FlaskForm):
         FileAllowed(ALLOWED_EXTENSIONS, "Allowed types: PDF, DOCX, PPTX, PNG, JPG."),
     ])
     submit = SubmitField("Post reply")
+
+    def validate_file(self, field):
+        if field.data and is_empty_file(field.data):
+            raise ValidationError("This file is empty. Choose another one.")

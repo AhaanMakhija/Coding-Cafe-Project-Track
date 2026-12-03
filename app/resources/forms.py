@@ -10,7 +10,7 @@ from wtforms.validators import DataRequired, Length, ValidationError
 from app.auth.forms import strip_spaces
 from app.extensions import db
 from app.models import RESOURCE_TYPES, Course
-from app.resources.storage import ALLOWED_EXTENSIONS
+from app.resources.storage import ALLOWED_EXTENSIONS, is_empty_file
 
 
 def to_upper(value):
@@ -59,8 +59,12 @@ class ResourceForm(FlaskForm):
     submit = SubmitField("Add resource")
 
     def validate_file(self, field):
-        if self.kind.data == "file" and not field.data:
+        if self.kind.data != "file":
+            return
+        if not field.data:
             raise ValidationError("Choose a file to upload.")
+        if is_empty_file(field.data):
+            raise ValidationError("This file is empty. Choose another one.")
 
     def validate_url(self, field):
         if self.kind.data == "link":
