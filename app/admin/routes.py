@@ -45,7 +45,8 @@ def users():
 @admin_required
 def user_detail(user_id):
     user = db.get_or_404(User, user_id)
-    form = EditUserForm(user=user, data={"name": user.name, "email": user.email, "role": user.role})
+    form = EditUserForm(user=user, data={"name": user.name, "email": user.email, "role": user.role,
+                                         "email_verified": user.is_verified})
 
     if form.validate_on_submit():
         changes = []
@@ -58,9 +59,20 @@ def user_detail(user_id):
         if form.role.data != user.role:
             user.role = form.role.data
             changes.append(f"role (now {user.role})")
+        if form.email_verified.data != user.is_verified:
+            # e.g. someone whose university blocks the email: an admin can vouch for them.
+            if form.email_verified.data:
+                user.mark_verified()
+            else:
+                user.email_verified_at = None
+            changes.append("email verified" if user.is_verified else "email unverified")
         if form.new_password.data:
-            user.set_password(form.new_password.data)
+            user.set_password(form.new_password.data)  # also logs them out everywhere
+            user.clear_failed_logins()
             changes.append("password")
+        elif form.unlock.data and user.lock_minutes_left():
+            user.clear_failed_logins()
+            changes.append("unlocked")
         db.session.commit()
 
         flash(f"Updated {user.name}: {', '.join(changes)}." if changes else "Nothing changed.",

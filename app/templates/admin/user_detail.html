@@ -18,6 +18,10 @@
     <section>
       <div class="section-head section-head-tight"><h2>Details</h2></div>
       <dl class="facts">
+        <dt>Email</dt>
+        <dd>{% if user.is_verified %}Verified {{ user.email_verified_at | timeago }}{% else %}<span class="stamp">Not verified</span>{% endif %}</dd>
+        {% set locked = user.lock_minutes_left() %}
+        {% if locked %}<dt>Login</dt><dd><span class="stamp">Locked</span> for {{ locked | plural("more minute") }} after too many wrong passwords</dd>{% endif %}
         <dt>Joined</dt><dd>{{ user.created_at.strftime("%d %B %Y") }} ({{ user.created_at | timeago }})</dd>
         <dt>Courses</dt>
         <dd>
@@ -38,7 +42,9 @@
       {{ field(form.name) }}
       {{ field(form.email) }}
       {{ field(form.role, hint="Staff can create courses and post campus events. Admins can also manage accounts.") }}
-      {{ field(form.new_password, hint="Leave empty to keep the current password. At least 8 characters.") }}
+      {{ field(form.new_password, hint="Leave empty to keep the current password. At least 8 characters. Logs them out everywhere.") }}
+      <label class="check">{{ form.email_verified() }} {{ form.email_verified.label.text }}</label>
+      {% if locked %}<label class="check">{{ form.unlock() }} {{ form.unlock.label.text }}</label>{% endif %}
       <div class="btn-row">
         {{ form.submit(class="btn") }}
         <a href="{{ url_for('admin.users') }}">Back to all accounts</a>

@@ -21,7 +21,8 @@ def student(make_user):
 
 
 def edit(client, user, **overrides):
-    data = {"name": user.name, "email": user.email, "role": user.role, "new_password": ""}
+    data = {"name": user.name, "email": user.email, "role": user.role, "new_password": "",
+            "email_verified": "y" if user.is_verified else ""}
     data.update(overrides)
     return client.post(f"/admin/users/{user.id}", data=data)
 

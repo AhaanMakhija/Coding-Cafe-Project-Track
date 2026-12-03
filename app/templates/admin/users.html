@@ -36,7 +36,9 @@
           {% for u in accounts %}
             <tr>
               <td><a class="res-title" href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.name }}</a>
-                {% if u.id == current_user.id %}<span class="count">(you)</span>{% endif %}</td>
+                {% if u.id == current_user.id %}<span class="count">(you)</span>{% endif %}
+                {% if not u.is_verified %}<span class="stamp">Unverified</span>{% endif %}
+                {% if u.lock_minutes_left() %}<span class="stamp">Locked</span>{% endif %}</td>
               <td class="mono">{{ u.email }}</td>
               <td><span class="stamp {{ 'stamp-teal' if u.role == 'student' else '' }}">{{ u.role }}</span></td>
               <td>{{ u.courses | map(attribute="code") | join(", ") or "—" }}</td>

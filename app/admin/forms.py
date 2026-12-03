@@ -1,7 +1,7 @@
 """The form an admin uses to change an account."""
 
 from flask_wtf import FlaskForm
-from wtforms import EmailField, PasswordField, SelectChoice, SelectField, StringField, SubmitField
+from wtforms import BooleanField, EmailField, PasswordField, SelectChoice, SelectField, StringField, SubmitField
 from wtforms.validators import DataRequired, Email, Length, Optional, ValidationError
 
 from app.auth.forms import strip_spaces
@@ -18,6 +18,8 @@ class EditUserForm(FlaskForm):
     new_password = PasswordField("Set a new password", validators=[
         Optional(), Length(min=8, max=128, message="Password must be at least 8 characters."),
     ])
+    email_verified = BooleanField("Email verified")
+    unlock = BooleanField("Unlock after too many wrong passwords")
     submit = SubmitField("Save changes")
 
     def __init__(self, *args, user, **kwargs):
