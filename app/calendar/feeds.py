@@ -49,7 +49,7 @@ def slot_to_fc(slot):
     """One weekly class as a repeating FullCalendar event. Clicking it opens the course."""
     title = slot.course.code + (f" · {slot.room}" if slot.room else "")
     return {
-        "id": f"class-{slot.id}",
+        "id": slot.uid,
         "title": title,
         "daysOfWeek": [to_fc_weekday(slot.weekday)],
         "startTime": slot.start_time.strftime("%H:%M"),

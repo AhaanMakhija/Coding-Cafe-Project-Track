@@ -69,7 +69,7 @@ def class_lines(slot, now, today):
     first = next_weekday(slot.weekday, today)
     lines = [
         "BEGIN:VEVENT",
-        f"UID:class-{slot.id}@orbit",
+        f"UID:{slot.uid}@orbit",
         f"DTSTAMP:{now:%Y%m%dT%H%M%SZ}",
         f"DTSTART:{stamp(datetime.combine(first, slot.start_time))}",
         f"DTEND:{stamp(datetime.combine(first, slot.end_time))}",

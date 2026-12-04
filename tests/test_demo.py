@@ -5,7 +5,7 @@ from datetime import datetime
 
 from app.demo import demo_pdf
 from app.extensions import db
-from app.models import ClassSlot, Course, Event, Post, Resource, Thread, User
+from app.models import ClassSlot, Course, CourseTime, Event, Post, Resource, Thread, User
 
 DEMO_PASSWORD = "demo-pass-123"
 
@@ -24,7 +24,8 @@ def test_seed_fills_every_table(app):
     assert count(User) == 6
     assert count(Course) == 10
     assert count(Event) == 34  # 6 campus-wide + 28 course events
-    assert count(ClassSlot) == 66  # 3 a week per course, for each of its 22 members
+    assert count(CourseTime) == 30  # every course meets 3 times a week
+    assert count(ClassSlot) == 66  # those 3, copied for each of the 22 members
     assert count(Thread) == 5
     assert count(Post) == 5
     assert count(Resource) == 19  # 18 library resources + 1 board attachment

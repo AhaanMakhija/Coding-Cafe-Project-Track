@@ -87,17 +87,26 @@ class EventForm(FlaskForm):
             return datetime.combine(self.day.data, self.end_time.data)
 
 
-class ClassSlotForm(FlaskForm):
-    # Choices depend on who is logged in, so the route fills them in.
-    course_id = SelectField("Course", coerce=int, validators=[DataRequired()])
+class WeeklyTimeForm(FlaskForm):
+    """Day, times and room of a weekly class. Used for your own timetable and a course's."""
+
     weekday = SelectField("Day", coerce=int,
                           choices=[SelectChoice(i, name) for i, name in enumerate(WEEKDAYS)])
     start_time = TimeSelectField("Starts", default=time(9))
     end_time = TimeSelectField("Ends", default=time(10))
     room = StringField("Room", filters=[strip_spaces], validators=[Length(max=50)],
                        description="For example: 204")
-    submit = SubmitField("Add class")
 
     def validate_end_time(self, field):
         if self.start_time.data and field.data and field.data <= self.start_time.data:
             raise ValidationError("The class must end after it starts.")
+
+
+class ClassSlotForm(WeeklyTimeForm):
+    # Choices depend on who is logged in, so the route fills them in.
+    course_id = SelectField("Course", coerce=int, validators=[DataRequired()])
+    submit = SubmitField("Add class")
+
+
+class CourseTimeForm(WeeklyTimeForm):
+    submit = SubmitField("Add class time")

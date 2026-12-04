@@ -9,6 +9,7 @@ from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 from app.auth.decorators import staff_required
+from app.calendar.course_times import add_course_times_to
 from app.extensions import db
 from app.models import RESOURCE_TYPES, ClassSlot, Course, Post, Resource, split_tags
 from app.permissions import can_delete_resource, can_edit_resource, can_participate
@@ -183,8 +184,11 @@ def join_course(course_id):
     course = db.get_or_404(Course, course_id)
     if course not in current_user.courses:
         current_user.courses.append(course)
+        # The course's class times go straight onto your calendar.
+        added = add_course_times_to(current_user, course)
         db.session.commit()
-        flash(f"You joined {course.code}.", "success")
+        note = f" and added its {added} weekly class{'es' if added != 1 else ''} to your calendar" if added else ""
+        flash(f"You joined {course.code}{note}.", "success")
     return redirect(url_for("resources.course_detail", course_id=course.id))
 
 

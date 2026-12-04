@@ -7,12 +7,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!el || !window.FullCalendar) return;
 
   // One event source per layer. FullCalendar calls each URL with ?start=&end=
-  // for the dates on screen and draws whatever JSON comes back.
-  const sources = {
-    campus:  { id: "campus",  url: el.dataset.eventsUrl,       color: "#1f5a63", textColor: "#fbf8f2" },
-    course:  { id: "course",  url: el.dataset.courseEventsUrl, color: "#6b4f9e", textColor: "#fbf8f2" },
-    classes: { id: "classes", url: el.dataset.classesUrl,      color: "#e2552d", textColor: "#fbf8f2" },
-  };
+  // for the dates on screen and draws whatever JSON comes back. A page only
+  // gets the layers it gives a URL for: the course page has no campus layer.
+  const layers = [
+    ["campus",  el.dataset.eventsUrl,       "#1f5a63"],
+    ["course",  el.dataset.courseEventsUrl, "#6b4f9e"],
+    ["classes", el.dataset.classesUrl,      "#e2552d"],
+  ];
+  const sources = {};
+  for (const [id, url, color] of layers) {
+    if (url) sources[id] = { id, url, color, textColor: "#fbf8f2" };
+  }
 
   // Phones (same 760px as the phone layout in orbit.css) can't fit seven columns:
   // they get a 3-day grid instead of the week, and a month of coloured dots

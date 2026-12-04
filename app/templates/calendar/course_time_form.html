@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+{% block title %}Add a class time · {{ course.code }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <p class="eyebrow">{{ course.code }} timetable</p>
+    <h1>When does {{ course.code }} meet?</h1>
+    <p class="lede">It repeats every week on the course calendar, and is added to the timetable of everyone in the course. Add one entry per day, e.g. Monday and Wednesday.</p>
+  </div>
+
+  <form class="panel panel-narrow" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.weekday) }}
+    <div class="field-pair">
+      {{ field(form.start_time) }}
+      {{ field(form.end_time) }}
+    </div>
+    {{ field(form.room, hint=form.room.description) }}
+    <div class="btn-row">
+      {{ form.submit(class="btn") }}
+      <a href="{{ url_for('resources.course_detail', course_id=course.id) }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

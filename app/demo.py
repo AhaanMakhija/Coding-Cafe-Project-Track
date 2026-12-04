@@ -14,7 +14,7 @@ import click
 from flask import current_app
 
 from app.extensions import db
-from app.models import ClassSlot, Course, Event, Post, Resource, Thread, User
+from app.models import Course, CourseTime, Event, Post, Resource, Thread, User
 
 DEMO_DOMAIN = "orbit-demo.edu"
 
@@ -232,11 +232,14 @@ def seed(password):
                              location=location, description=description, creator=users[who],
                              course=courses[code] if code else None))
 
+    # Each course's timetable, copied into its members' own timetables,
+    # the same as joining the course does.
     for code, _name, members in COURSES:
-        for who in members:
-            for weekday, start, end, room in COURSE_TIMES[code]:
-                db.session.add(ClassSlot(user=users[who], course=courses[code], weekday=weekday,
-                                         start_time=start, end_time=end, room=room))
+        for weekday, start, end, room in COURSE_TIMES[code]:
+            course_time = CourseTime(course=courses[code], weekday=weekday,
+                                     start_time=start, end_time=end, room=room)
+            db.session.add(course_time)
+            db.session.add_all(course_time.as_class_slot(users[who]) for who in members)
 
     for code, title, body, who, hours, replies in THREADS:
         thread = Thread(title=title, body=body, course=courses[code], author=users[who],

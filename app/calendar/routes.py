@@ -210,9 +210,8 @@ def my_ics():
 def course_ics(course_id):
     """Download a course's calendar for Google Calendar, Outlook or Apple Calendar."""
     course = db.get_or_404(Course, course_id)
-    my_slots = [s for s in current_user.class_slots if s.course_id == course.id]
     filename = secure_filename(f"{course.code}-{course.term}.ics".replace(" ", "-"))  # CS101-Fall-2026.ics
-    return ics_download(course_calendar(course, course.events, my_slots), filename)
+    return ics_download(course_calendar(course, course.events, course.times), filename)
 
 
 # --- Your weekly classes --------------------------------------------------------

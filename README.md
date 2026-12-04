@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 405 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 441 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -15,8 +15,8 @@ Course notes, slides and past papers are scattered across Drive folders, WhatsAp
 
 | Module | What you can do | Status |
 | --- | --- | --- |
-| **Accounts** | Sign up and verify your email with an emailed link, log in, reset a forgotten password by email, and change your name, email or password in settings. Five wrong passwords lock an account for 15 minutes. Three roles: student, staff and admin. | ✅ Built |
-| **Courses** | Browse the catalogue, join and leave the courses you take. Staff create courses. | ✅ Built |
+| **Accounts** | Sign up and verify your email with a 6-digit emailed code (or the link in the same email), log in, reset a forgotten password by email, and change your name, email or password in settings. Five wrong passwords lock an account for 15 minutes. Three roles: student, staff and admin; staff and admins sign up with their own access code. | ✅ Built |
+| **Courses** | Browse the catalogue, join and leave the courses you take. Each course page has a week calendar of its classes and events. Staff create courses and set when they meet; joining a course adds its classes to your calendar. | ✅ Built |
 | **Resource library** | Upload files (PDF, DOCX, PPTX, PNG, JPG; 10 MB max) or save links (Google Drive, OneDrive, YouTube, any web page). Staff uploads are stamped **official**. Search titles and tags, filter by type and source, edit or delete your own. | ✅ Built |
 | **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Two events can't book the same venue at the same time. Download your calendar (upcoming only, or the whole thing including past events), or one course's, as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
 | **Boards** | A discussion board per course. Start threads, reply, and attach files to replies (attachments also appear in the library, tagged `#board`). Staff replies are stamped so answers stand out. Authors and staff can delete. | ✅ Built |
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:5000>. The database (`instance/orbit.db`) and its tables 
 
 ### Email
 
-New accounts verify their email by clicking a link, and forgotten passwords are reset with an emailed link. Out of the box no mail server is set up, so ORBIT **saves** each email instead of sending it: open <http://127.0.0.1:5000/dev/outbox> to read them and click the links. That page only exists while running with `--debug`.
+New accounts verify their email by typing the 6-digit code it contains (or clicking its link), and forgotten passwords are reset with an emailed link. Out of the box no mail server is set up, so ORBIT **saves** each email instead of sending it: open <http://127.0.0.1:5000/dev/outbox> to read them, copy the code or click the links. That page only exists while running with `--debug`.
 
 To send real email, set the `MAIL_*` variables (see [Configuration](#configuration)). For Gmail, turn on 2-step verification, create an *app password*, then:
 
@@ -97,7 +97,7 @@ Leave out `--debug` here: Flask's debugger can run code, so it must never be rea
 
 **Becoming an admin:** on the sign-up page choose **Admin** and type the admin code. The code is the `ADMIN_SIGNUP_CODE` setting, which is `admin` for local demos. Set it to a long secret anywhere real, or anyone could make themselves admin.
 
-**Becoming staff:** an admin changes the account's role on the Admin page. Or, from a terminal on the server:
+**Becoming staff:** on the sign-up page choose **Staff** and type the staff code (`STAFF_SIGNUP_CODE`, `staff` for local demos). Staff get the **Official** stamp and can create courses, set class times and post campus events, but can't open the Admin page. An admin can also change an account's role, or from a terminal on the server:
 
 ```bash
 flask --app app make-staff you@example.com
@@ -133,13 +133,14 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 | --- | --- | --- |
 | `SECRET_KEY` | Signs login cookies and CSRF tokens | A development-only value |
 | `DATABASE_URL` | Database location (any SQLAlchemy URL) | SQLite file at `instance/orbit.db` |
+| `STAFF_SIGNUP_CODE` | Code needed to sign up as staff | `staff` (demo only) |
 | `ADMIN_SIGNUP_CODE` | Code needed to sign up as an admin | `admin` (demo only) |
 | `MAIL_SERVER` | SMTP server for sending email, e.g. `smtp.gmail.com` | Empty: emails are saved to `instance/outbox/` |
 | `MAIL_PORT` | SMTP port | `587` |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | Login for the mail server (for Gmail, an app password) | Empty |
 | `MAIL_USE_TLS` | Encrypt the connection (`0` to turn off) | On |
 | `MAIL_SENDER` | The "From" address | `ORBIT <no-reply@orbit.local>` |
-| `REQUIRE_EMAIL_VERIFICATION` | `0` lets new accounts in without the emailed link (for demos where no email can arrive) | On |
+| `REQUIRE_EMAIL_VERIFICATION` | `0` lets new accounts in without the emailed code (for demos where no email can arrive) | On |
 
 ### Running the tests
 
@@ -147,7 +148,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-405 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+441 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -200,7 +201,9 @@ Browser (Jinja pages + FullCalendar)
 | `enrollment` | user_id, course_id | Many-to-many link between users and courses |
 | `Resource` | title, kind, file_path *or* url, type, tags, is_official | Exactly one of file_path / url, matching kind |
 | `Event` | title, start_at, end_at, location, description, course_id (empty = campus-wide) | Ends after it starts |
-| `ClassSlot` | weekday (0 = Monday), start_time, end_time, room | Weekday 0–6; ends after it starts |
+| `CourseTime` | course_id, weekday (0 = Monday), start_time, end_time, room | When a course meets; weekday 0–6; ends after it starts |
+| `ClassSlot` | user_id, course_id, weekday, start_time, end_time, room | One class in your own timetable (copied from `CourseTime` when you join); same rules |
+| `EmailCode` | user_id, email, code_hash, expires_at, tries_left | One per user; a new code replaces the old one |
 | `Thread` | course_id, author_id, title, body | |
 | `Post` | thread_id, author_id, body, attachment_resource_id | Attachment is a `Resource`, reusing the upload code |
 
@@ -216,6 +219,7 @@ app/
   models.py          the eight tables
   auth/              sign up, verify email, log in/out, password reset, settings, `flask make-staff`
     tokens.py          signed, expiring links for the emails
+    codes.py           6-digit email codes: made, hashed, checked
   resources/         courses, enrollment, uploads and links, search, edit/delete
     storage.py         safe file saving (allow-list, random names)
     queries.py         search and filter logic
@@ -224,6 +228,7 @@ app/
     feeds.py           converts events/classes to FullCalendar's format
     venues.py          the "one event per venue at a time" rule
     ics.py             builds .ics calendar files
+    course_times.py    a course's own timetable: feeds, and staff adding/removing times
   forum/             course boards: threads, replies, attachments
   admin/             all accounts, details and editing (admins only)
   permissions.py     who may post, edit and delete (shared by library and boards)
@@ -243,7 +248,7 @@ requirements.txt
 | --- | --- |
 | Stolen passwords | Only salted hashes are stored (Werkzeug) |
 | Forged form submissions | CSRF token on every form; logout, join, leave and delete are POST-only |
-| Students acting as staff or admin | Sign-up only creates students, or admins who know the admin code (compared in constant time); roles change only on the Admin page or with `flask make-staff`; staff and admin pages return 403 to everyone else |
+| Students acting as staff or admin | Sign-up only creates students, or staff and admins who know their code (compared in constant time); roles change only on the Admin page or with `flask make-staff`; staff and admin pages return 403 to everyone else |
 | Locking everyone out | The last admin can't be demoted |
 | Admins reading passwords | Impossible: only hashes are stored. Admins can set a new password, never see one |
 | Dangerous uploads | Allow-list of file types, 10 MB limit, random stored names (no `../` tricks or overwrites), always served as downloads |
@@ -251,7 +256,8 @@ requirements.txt
 | Redirect to a fake site after login | `?next=` only accepts paths on ORBIT itself |
 | Account discovery | Wrong email and wrong password give the same login error; "Forgot password" gives the same answer whether or not the account exists |
 | Password guessing | Five wrong passwords in a row lock the account for 15 minutes (even the right password is refused until then) |
-| Fake sign-ups with someone else's email | The account stays held on "check your email" until the link sent to that address is clicked |
+| Fake sign-ups with someone else's email | The account stays held on "check your email" until the code (or link) sent to that address is used |
+| Guessing the email code | Only a keyed hash is stored; a code works for 10 minutes and 5 tries, then a new one is needed (one a minute) |
 | Forged or reused email links | Links are signed with `SECRET_KEY` and expire (3 days to verify, 1 hour to reset). A reset link is tied to the current password, so it works once; a verify link is tied to the email it was sent to |
 | A stolen login cookie, or a forgotten logged-in computer | Login cookies include a fingerprint of the password, so changing or resetting it logs out every other device. Changing your password asks for the current one |
 | Inbox flooding | One verification or reset email per minute from each browser |
@@ -273,7 +279,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (405 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (441 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations
@@ -302,9 +308,11 @@ Honest notes on what ORBIT does not do yet, and what would come next:
 - **Times picked from a dropdown, not the browser's time box.** `<input type="time">` looks different on every computer, and some show 24-hour time with no AM/PM, which made people save 2 AM when they meant 2 PM. A list of 15-minute slots labelled "2:30 PM" reads the same everywhere.
 - **Venue clashes are checked against the whole database.** The rule lives in `calendar/venues.py` and runs in the form, so it applies to every account and to edits as well as new events. Two events overlap when each starts before the other ends, so back-to-back bookings are allowed.
 - **`.ics` written by hand.** The iCalendar format is plain text; ORBIT needs only a handful of its rules (escaping, line folding, weekly repeats), so a small module is easier to explain than a library.
-- **Admin code from config.** It defaults to `admin` for demos, but a real deployment sets `ADMIN_SIGNUP_CODE` to a secret, so the code in a public repository unlocks nothing.
+- **Staff and admin codes from config.** They default to `staff` and `admin` for demos, but a real deployment sets `STAFF_SIGNUP_CODE` and `ADMIN_SIGNUP_CODE` to secrets, so the codes in a public repository unlock nothing. Staff need a code too, because staff files are stamped Official.
 - **Demo data is generated, not copied in.** `flask seed-demo` builds data relative to today, so the demo always looks current, and it refuses to overwrite real data unless told to.
-- **Signed links instead of stored codes.** Verify and reset links carry the user's id and a check value, signed with `SECRET_KEY` (itsdangerous). Nothing extra is stored, and a link can't be changed without breaking the signature. Each link is tied to something that changes once it has done its job (the email, the password), which makes it single-use without a "used" column.
+- **A typed code to verify, with the link as a backup.** A 6-digit code works on any device (read the email on your phone, type it on the laptop). Unlike the links, a code is short enough to guess, so it is stored (as a keyed hash in its own `EmailCode` table, never as plain text) with an expiry and a try counter. Its own table, not new `User` columns, because `create_all()` can add a table to an existing database but not a column.
+- **Course times are separate from your own classes.** `CourseTime` is when a course meets, set by staff; `ClassSlot` is your timetable. Joining copies the course's times into yours, so you can still remove or move your copy (e.g. a lab section you're not in). When staff add a course time it is copied to everyone in the course; when they remove one, the copies that still match it go too, and ones you changed are left alone.
+- **Signed links for reset.** Verify and reset links carry the user's id and a check value, signed with `SECRET_KEY` (itsdangerous). Nothing extra is stored, and a link can't be changed without breaking the signature. Each link is tied to something that changes once it has done its job (the email, the password), which makes it single-use without a "used" column.
 - **A local outbox instead of requiring a mail account.** Real SMTP needs credentials that shouldn't be in the repository. Saving emails to files means anyone can clone ORBIT and try sign-up and reset straight away, and the same `send_email()` call sends real email once `MAIL_SERVER` is set.
 - **Verify after sign-up, not before.** The account is created and logged in at once, then held on "check your email". That lets you resend the link or fix a mistyped address without starting over.
 - **Phones and tablets.** Three layouts from one stylesheet: desktop; tablets up to 1024px, where the calendar takes the full width and its side lists move below; and phones up to 760px, where everything is one column, the admin table turns into cards and a long name in the menu is shortened. On touch screens (`pointer: coarse`) buttons and links are at least 44px tall, and text boxes use 16px text so iPhones don't zoom in when you tap them. On phones the calendar opens as a list, offers a 3-day grid instead of the 7-day week, and shows Month as coloured dots (tap a day to see its events); it swaps layouts when the screen is turned.

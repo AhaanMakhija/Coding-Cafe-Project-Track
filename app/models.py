@@ -196,6 +196,8 @@ class Course(db.Model):
         "Resource", back_populates="course", order_by="Resource.created_at.desc()"
     )
     class_slots = db.relationship("ClassSlot", back_populates="course")
+    times = db.relationship("CourseTime", back_populates="course", cascade="all, delete-orphan",
+                            order_by="(CourseTime.weekday, CourseTime.start_time)")
     events = db.relationship("Event", back_populates="course", order_by="Event.start_at")
     threads = db.relationship(
         "Thread", back_populates="course", order_by="Thread.created_at.desc()"
@@ -289,27 +291,22 @@ class Event(db.Model):
         return f"<Event {self.title!r} {self.start_at:%Y-%m-%d %H:%M}>"
 
 
-class ClassSlot(db.Model):
-    """One weekly class in a user's own timetable, e.g. CS101 every Monday 10:00-11:30.
+class WeeklyTime:
+    """What ClassSlot and CourseTime share: a weekday, a start and end time, and a room.
 
-    It stores the weekday and times only; FullCalendar repeats it every week.
+    A plain mixin (not a table): each model that inherits it gets these columns.
     """
 
-    id = db.Column(db.Integer, primary_key=True)
+    UID_PREFIX = "weekly"  # keeps ids apart in calendar feeds and .ics files
+
     weekday = db.Column(db.Integer, nullable=False)  # 0 = Monday ... 6 = Sunday
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
     room = db.Column(db.String(50), nullable=False, default="")
 
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    course_id = db.Column(db.Integer, db.ForeignKey("course.id"), nullable=False)
-    user = db.relationship("User", back_populates="class_slots")
-    course = db.relationship("Course", back_populates="class_slots")
-
-    __table_args__ = (
-        db.CheckConstraint("weekday BETWEEN 0 AND 6", name="valid_weekday"),
-        db.CheckConstraint("end_time > start_time", name="slot_ends_after_start"),
-    )
+    @property
+    def uid(self):
+        return f"{self.UID_PREFIX}-{self.id}"
 
     @property
     def weekday_name(self):
@@ -320,8 +317,54 @@ class ClassSlot(db.Model):
         """"204" -> "Room 204", but "Lab 3" stays "Lab 3" (not "Room Lab 3")."""
         return f"Room {self.room}" if self.room.isdigit() else self.room
 
+    def same_time_as(self, other):
+        return (self.weekday, self.start_time, self.end_time, self.room) == \
+               (other.weekday, other.start_time, other.end_time, other.room)
+
     def __repr__(self):
-        return f"<ClassSlot day={self.weekday} {self.start_time}-{self.end_time}>"
+        return f"<{type(self).__name__} day={self.weekday} {self.start_time}-{self.end_time}>"
+
+
+class ClassSlot(WeeklyTime, db.Model):
+    """One weekly class in a user's own timetable, e.g. CS101 every Monday 10:00-11:30.
+
+    It stores the weekday and times only; FullCalendar repeats it every week.
+    """
+
+    UID_PREFIX = "class"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    course_id = db.Column(db.Integer, db.ForeignKey("course.id"), nullable=False)
+    user = db.relationship("User", back_populates="class_slots")
+    course = db.relationship("Course", back_populates="class_slots")
+
+    __table_args__ = (
+        db.CheckConstraint("weekday BETWEEN 0 AND 6", name="valid_weekday"),
+        db.CheckConstraint("end_time > start_time", name="slot_ends_after_start"),
+    )
+
+
+class CourseTime(WeeklyTime, db.Model):
+    """When a course meets each week, e.g. CS101 lecture every Monday 9:00-10:30 in 204.
+
+    Staff set these. They show on the course's calendar, and joining a course
+    copies them into your own timetable (as ClassSlots, which you can then change).
+    """
+
+    UID_PREFIX = "course-time"
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey("course.id"), nullable=False)
+    course = db.relationship("Course", back_populates="times")
+
+    __table_args__ = (
+        db.CheckConstraint("weekday BETWEEN 0 AND 6", name="course_time_valid_weekday"),
+        db.CheckConstraint("end_time > start_time", name="course_time_ends_after_start"),
+    )
+
+    def as_class_slot(self, user):
+        """A copy of this time for `user`'s own timetable."""
+        return ClassSlot(user=user, course=self.course, weekday=self.weekday,
+                         start_time=self.start_time, end_time=self.end_time, room=self.room)
 
 
 class Thread(db.Model):

@@ -7,7 +7,7 @@ import pytest
 from app.calendar.forms import TIME_CHOICES
 from app.calendar.ics import escape, fold, next_weekday
 from app.extensions import db
-from app.models import ClassSlot, Course, Event
+from app.models import ClassSlot, Course, CourseTime, Event
 from app.template_filters import clock
 from conftest import log_in
 
@@ -279,8 +279,8 @@ def test_fold_never_splits_a_multibyte_character():
 
 def test_course_ics_download(client, student, staff, course):
     make_event(staff, course, title="Midterm, part 1", location="Lecture hall 1")
-    db.session.add(ClassSlot(user=student, course=course, weekday=0, start_time=time(10),
-                             end_time=time(11, 30), room="204"))
+    db.session.add(CourseTime(course=course, weekday=0, start_time=time(10),
+                              end_time=time(11, 30), room="204"))
     db.session.commit()
     log_in(client, student)
 
@@ -297,7 +297,7 @@ def test_course_ics_download(client, student, staff, course):
     assert text.count("BEGIN:VEVENT") == 2
 
 
-def test_ics_has_only_my_own_classes(client, student, classmate, course):
+def test_course_ics_has_the_course_times_not_anyones_own_classes(client, student, classmate, course):
     db.session.add(ClassSlot(user=classmate, course=course, weekday=1, start_time=time(9),
                              end_time=time(10)))
     db.session.commit()

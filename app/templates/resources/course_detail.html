@@ -32,26 +32,73 @@
     <div class="btn-row">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('calendar.course_ics', course_id=course.id) }}"
          title="Import into Google Calendar, Outlook or Apple Calendar">Download .ics</a>
+      {% if current_user.is_staff %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('calendar.new_course_time', course_id=course.id) }}">Add class time</a>
+      {% endif %}
       {% if can_add %}
         <a class="btn btn-sm" href="{{ url_for('calendar.new_event', course_id=course.id) }}">Add event</a>
       {% endif %}
     </div>
   </div>
-  {% if upcoming_events %}
-    <ul class="course-events">
-      {% for e in upcoming_events %}
-        <li>
-          <span class="slot-day slot-course">{{ e.start_at.strftime("%d %b") }}</span>
-          <div>
-            <a href="{{ url_for('calendar.event_detail', event_id=e.id) }}"><strong>{{ e.title }}</strong></a>
-            <div class="res-meta">{{ e.start_at.strftime("%a") }} {{ e.start_at | clock }}–{{ e.end_at | clock }}{% if e.location %} · {{ e.location }}{% endif %}</div>
-          </div>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="filter-note">No upcoming events for {{ course.code }}.{% if can_add %} Add exams, deadlines or study sessions.{% endif %}</p>
-  {% endif %}
+
+  <div class="cal-layout course-cal">
+    {# The course's weekly classes (orange) and its events (purple). Same script as the main calendar. #}
+    <div id="calendar" class="panel cal-panel"
+         data-course-events-url="{{ url_for('calendar.course_page_events_feed', course_id=course.id) }}"
+         data-classes-url="{{ url_for('calendar.course_classes_feed', course_id=course.id) }}">
+      <noscript>The calendar needs JavaScript. The class times and upcoming events are listed alongside.</noscript>
+    </div>
+
+    <aside class="cal-side">
+      <section>
+        <div class="section-head section-head-tight"><h2>Weekly classes</h2></div>
+        {% if course.times %}
+          <ul class="slot-list">
+            {% for t in course.times %}
+              <li>
+                <span class="slot-day">{{ t.weekday_name[:3] }}</span>
+                <div>
+                  <strong>{{ t.start_time | clock }}–{{ t.end_time | clock }}</strong>
+                  {% if t.room %}<div class="res-meta">{{ t.room_label }}</div>{% endif %}
+                </div>
+                {% if current_user.is_staff %}
+                  <form class="inline-form" method="post"
+                        action="{{ url_for('calendar.delete_course_time', course_id=course.id, time_id=t.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-ghost btn-sm" aria-label="Remove the {{ t.weekday_name }} class">Remove</button>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          {% if course not in current_user.courses and not current_user.is_staff %}
+            <p class="count">Join the course to add these to your calendar.</p>
+          {% endif %}
+        {% else %}
+          <p class="count">No class times yet.{% if current_user.is_staff %} Add when {{ course.code }} meets.{% endif %}</p>
+        {% endif %}
+      </section>
+
+      <section>
+        <div class="section-head section-head-tight spaced"><h2>Coming up</h2></div>
+        {% if upcoming_events %}
+          <ul class="slot-list">
+            {% for e in upcoming_events %}
+              <li>
+                <span class="slot-day slot-course">{{ e.start_at.strftime("%d %b") }}</span>
+                <div>
+                  <a href="{{ url_for('calendar.event_detail', event_id=e.id) }}"><strong>{{ e.title }}</strong></a>
+                  <div class="res-meta">{{ e.start_at.strftime("%a") }} {{ e.start_at | clock }}–{{ e.end_at | clock }}{% if e.location %} · {{ e.location }}{% endif %}</div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="count">No upcoming events for {{ course.code }}.{% if can_add %} Add exams, deadlines or study sessions.{% endif %}</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
 
   <div class="section-head">
     <h2>Library</h2>
@@ -145,4 +192,7 @@
       {% if can_add %}<a class="btn" href="{{ url_for('resources.new_resource', course_id=course.id) }}">Add resource</a>{% endif %}
     </div>
   {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
 {% endblock %}
