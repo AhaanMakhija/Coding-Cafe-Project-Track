@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 441 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 444 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -61,7 +61,7 @@ Open <http://127.0.0.1:5000>. The database (`instance/orbit.db`) and its tables 
 
 New accounts verify their email by typing the 6-digit code it contains (or clicking its link), and forgotten passwords are reset with an emailed link. Out of the box no mail server is set up, so ORBIT **saves** each email instead of sending it: open <http://127.0.0.1:5000/dev/outbox> to read them, copy the code or click the links. That page only exists while running with `--debug`.
 
-To send real email, set the `MAIL_*` variables (see [Configuration](#configuration)). For Gmail, turn on 2-step verification, create an *app password*, then:
+To send real email, set the `MAIL_*` variables (see [Configuration](#configuration)). The easiest way is a `.env` file: copy `.env.example` to `.env`, fill in the Gmail lines and remove their `#`. Flask loads it on start (python-dotenv), and `.env` is git-ignored so the password stays on your computer. For Gmail, turn on 2-step verification and create an *app password* first. Or set them in the terminal:
 
 ```bash
 # Windows (PowerShell)
@@ -72,16 +72,18 @@ export MAIL_SERVER=smtp.gmail.com MAIL_USERNAME=you@gmail.com MAIL_PASSWORD=your
 
 ### Opening ORBIT on phones and other computers (same Wi-Fi)
 
-Run ORBIT so other devices on your network can reach it, with email verification off (they can't read your local outbox):
+Run ORBIT so other devices on your network can reach it. Without real email, turn on the **demo inbox**: after signing up, the "check your email" page shows each person the email ORBIT saved for them, code included, so the code step works on any phone with no setup:
 
 ```powershell
 # Windows (PowerShell)
-$env:REQUIRE_EMAIL_VERIFICATION="0"; flask --app app run --host 0.0.0.0 --port 5000
+$env:DEMO_INBOX="1"; flask --app app run --host 0.0.0.0 --port 5000
 ```
 ```bash
 # macOS / Linux
-REQUIRE_EMAIL_VERIFICATION=0 flask --app app run --host 0.0.0.0 --port 5000
+DEMO_INBOX=1 flask --app app run --host 0.0.0.0 --port 5000
 ```
+
+The demo inbox only shows people their own emails, but anyone can see the code for whatever address they typed, so it doesn't prove they own it: it's for demos only. With real Gmail settings in `.env` (see [Email](#email)) it switches off by itself. To skip the code step entirely instead, use `REQUIRE_EMAIL_VERIFICATION=0`.
 
 Find the laptop's address (`ipconfig` on Windows, look for *IPv4 Address*, e.g. `192.168.1.23`) and open `http://192.168.1.23:5000` on the other device. If Windows asks whether to allow Python on **private** networks, say yes.
 
@@ -141,6 +143,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 | `MAIL_USE_TLS` | Encrypt the connection (`0` to turn off) | On |
 | `MAIL_SENDER` | The "From" address | `ORBIT <no-reply@orbit.local>` |
 | `REQUIRE_EMAIL_VERIFICATION` | `0` lets new accounts in without the emailed code (for demos where no email can arrive) | On |
+| `DEMO_INBOX` | `1` shows people their own saved email (with the code) on the check-email page when no mail server is set up. Demos only | Off |
 
 ### Running the tests
 
@@ -148,7 +151,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-441 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+444 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -279,7 +282,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (441 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (444 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations

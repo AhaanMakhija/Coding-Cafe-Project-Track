@@ -13,6 +13,14 @@
     </div>
 
     <div class="panel">
+      {% if demo_email %}
+        {# DEMO_INBOX: no real email is sent, so show this person the one we saved for them. #}
+        <section class="demo-inbox" aria-label="Demo inbox">
+          <p class="eyebrow">Demo inbox <span class="dot">●</span> no real email is sent</p>
+          <p class="demo-inbox-subject"><strong>{{ demo_email.subject }}</strong></p>
+          <pre class="demo-inbox-body">{{ demo_email.body }}</pre>
+        </section>
+      {% endif %}
       <form method="post" novalidate>
         {{ form.hidden_tag() }}
         {{ field(form.code, extra_class="code-field", hint="It works for 10 minutes. The email also has a link you can click instead.") }}

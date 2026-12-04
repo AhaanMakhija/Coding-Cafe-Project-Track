@@ -114,6 +114,31 @@ def test_verify_page_has_the_code_box(client, signed_up):
     assert 'autocomplete="one-time-code"' in page and 'inputmode="numeric"' in page
 
 
+def test_demo_inbox_is_off_unless_switched_on(client, signed_up):
+    assert "Demo inbox" not in client.get("/auth/verify").get_data(as_text=True)
+
+
+def test_demo_inbox_shows_my_own_email_with_the_code(app, client, make_user):
+    app.config["DEMO_INBOX"] = True
+    # Someone else's email is in the outbox too, and must never show.
+    other = make_user(email="other@plaksha.edu.in", verified=False)
+    with app.test_request_context():
+        from app.auth.routes import send_verification
+        send_verification(other)
+    other_code = emailed_code()
+
+    client.post("/auth/signup", data=SIGNUP)
+    mine = emailed_code()
+    page = client.get("/auth/verify").get_data(as_text=True)
+    assert "Demo inbox" in page and mine in page
+    assert other_code not in page or other_code == mine  # 1 in a million they match
+
+
+def test_demo_inbox_is_never_used_with_a_real_mail_server(app, client, signed_up):
+    app.config.update(DEMO_INBOX=True, MAIL_SERVER="smtp.example.com")
+    assert "Demo inbox" not in client.get("/auth/verify").get_data(as_text=True)
+
+
 def test_codes_are_random(app, make_user):
     user = make_user(verified=False)
     with app.test_request_context():

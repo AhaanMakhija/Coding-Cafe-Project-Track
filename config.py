@@ -33,7 +33,8 @@ class Config:
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
-    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
+    # Gmail shows app passwords as "abcd efgh ijkl mnop"; the spaces aren't part of it.
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "").replace(" ", "")
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") != "0"
     MAIL_SENDER = os.environ.get("MAIL_SENDER", "ORBIT <no-reply@orbit.local>")
 
@@ -41,6 +42,10 @@ class Config:
     # REQUIRE_EMAIL_VERIFICATION=0 where no email can be delivered (e.g. a demo on
     # the local Wi-Fi without --debug): accounts are then ready straight away.
     REQUIRE_EMAIL_VERIFICATION = os.environ.get("REQUIRE_EMAIL_VERIFICATION", "1") != "0"
+    # DEMO_INBOX=1 shows people the email ORBIT just sent them (with their code) on
+    # the "check your email" page, when no mail server is set up. For demos only:
+    # it shows the code to whoever signed up, so it doesn't prove they own the address.
+    DEMO_INBOX = os.environ.get("DEMO_INBOX", "0") == "1"
 
     # Uploaded files are stored on disk here, never in the database.
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")

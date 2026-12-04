@@ -14,7 +14,7 @@ from app.auth.forms import (
 )
 from app.auth.tokens import TokenError, make_token, read_token
 from app.extensions import db
-from app.mail import MailError, outbox_page_available, send_email
+from app.mail import MailError, demo_inbox_for, outbox_page_available, send_email
 from app.models import User
 
 # Pages someone who hasn't verified their email yet may still open. Settings is
@@ -149,7 +149,8 @@ def verify_pending():
     elif form.is_submitted():
         status = 400
     return render_template("auth/verify_pending.html", form=form, wait=wait_before_next_email("verify"),
-                           show_outbox=outbox_page_available()), status
+                           show_outbox=outbox_page_available(),
+                           demo_email=demo_inbox_for(user.email)), status
 
 
 @bp.route("/verify/resend", methods=["POST"])

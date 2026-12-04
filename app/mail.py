@@ -110,6 +110,20 @@ def outbox_page_available():
     return not current_app.config["MAIL_SERVER"] and (current_app.debug or current_app.testing)
 
 
+def demo_inbox_for(address):
+    """The newest saved email sent to `address`, or None. Used by the demo inbox.
+
+    With DEMO_INBOX on and no mail server, the "check your email" page shows the
+    person their own email (with the code), so the sign-up code step can be shown
+    on any device without setting up real email. It only ever shows the logged-in
+    person's own emails, never anyone else's, but it means an address isn't really
+    proved, so it's for demos only.
+    """
+    if current_app.config["MAIL_SERVER"] or not current_app.config["DEMO_INBOX"]:
+        return None
+    return next((e for e in read_outbox(limit=200) if e["to"] == address), None)
+
+
 def email_can_arrive():
     """True if a sent email can actually be read: a real mail server, or the dev outbox."""
     return bool(current_app.config["MAIL_SERVER"]) or outbox_page_available()

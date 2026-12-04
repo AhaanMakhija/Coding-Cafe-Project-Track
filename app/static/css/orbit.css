@@ -557,6 +557,22 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
   max-width: 12ch;
 }
 .code-resend-title { margin-top: 28px; }
+/* DEMO_INBOX: the saved email, shown like a message pinned above the code box. */
+.demo-inbox {
+  border: 1.5px dashed var(--line);
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  background: var(--paper-sunk);
+}
+.demo-inbox .eyebrow { margin: 0 0 6px; }
+.demo-inbox-subject { margin: 0 0 8px; }
+.demo-inbox-body {
+  margin: 0;
+  white-space: pre-wrap;        /* wrap long links instead of widening the page */
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: .8rem;
+}
 
 /* ---------- Touch screens (phones and tablets) ----------
    "pointer: coarse" means the main input is a finger, not a mouse. Fingers need
