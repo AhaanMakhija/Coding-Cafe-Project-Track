@@ -66,4 +66,7 @@ class TestConfig(Config):
 
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    # Never real email from tests, even if the shell has Gmail settings: use the outbox.
+    MAIL_SERVER = ""
+    DEMO_INBOX = False
     WTF_CSRF_ENABLED = False
