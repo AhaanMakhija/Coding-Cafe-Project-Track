@@ -213,7 +213,7 @@ def test_attachment_is_saved_as_a_board_resource(app, client, student, thread):
 
     post = db.session.scalar(db.select(Post))
     resource = post.attachment
-    assert resource.title == "lab2_fix"  # secure_filename, without the extension
+    assert resource.title == "lab2 fix"  # the name as typed, without the extension
     assert resource.kind == "file" and resource.type == "other"
     assert resource.tag_list == ["board"]
     assert resource.course == thread.course and resource.uploader == student

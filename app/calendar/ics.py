@@ -101,7 +101,7 @@ def build_calendar(name, events, class_slots, today=None, show_course=False):
 
 
 def course_calendar(course, events, class_slots, today=None):
-    """One course: its events plus the viewer's weekly classes for it."""
+    """One course: its events plus its weekly class times."""
     return build_calendar(f"{course.code} · {course.name}", events, class_slots, today)
 
 

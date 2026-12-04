@@ -4,7 +4,6 @@ import os
 
 from flask import abort, current_app, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
-from werkzeug.utils import secure_filename
 
 from app.extensions import db
 from app.forum import bp
@@ -24,10 +23,13 @@ def save_attachment(file_storage, thread):
     This is the library's own upload code (save_upload), so attachments get the
     same file-type allow-list, size limit and random file names.
     """
-    original = secure_filename(file_storage.filename or "") or "attachment"
+    # The title keeps the name as typed ("Lab 2 answers", not "Lab_2_answers"); it's
+    # only shown, never used as a path. save_upload gives the file a random name.
+    name = os.path.basename((file_storage.filename or "").replace("\\", "/"))
+    title = os.path.splitext(name)[0].strip()[:200] or "attachment"
     stored_name = save_upload(file_storage, current_app.config["UPLOAD_FOLDER"])
     return Resource(
-        title=os.path.splitext(original)[0],
+        title=title,
         kind="file", file_path=stored_name, type="other", tags=BOARD_TAG,
         is_official=current_user.is_staff,
         course=thread.course, uploader=current_user,
