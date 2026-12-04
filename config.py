@@ -21,8 +21,9 @@ class Config:
         "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "instance", "orbit.db")
     )
 
-    # Code that must be typed to sign up as an admin. "admin" is for the local demo
-    # only: anywhere real, set ADMIN_SIGNUP_CODE to a long secret.
+    # Codes that must be typed to sign up as staff or as an admin. "staff" and
+    # "admin" are for the local demo only: anywhere real, set them to long secrets.
+    STAFF_SIGNUP_CODE = os.environ.get("STAFF_SIGNUP_CODE", "staff")
     ADMIN_SIGNUP_CODE = os.environ.get("ADMIN_SIGNUP_CODE", "admin")
 
     # Email (verification and password-reset links). With no MAIL_SERVER, emails are

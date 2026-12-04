@@ -8,7 +8,7 @@
     <div class="split-aside">
       <p class="eyebrow">New account</p>
       <h1>Join the orbit.</h1>
-      <p class="lede">One account for every course's files and discussions. Staff accounts are set up by an admin.</p>
+      <p class="lede">One account for every course's files and discussions.</p>
       {{ orbit_art() }}
     </div>
 
@@ -23,8 +23,9 @@
         </div>
         {% if form.account_type.errors %}<span class="error">{{ form.account_type.errors | join(" ") }}</span>{% endif %}
       </fieldset>
-      {# Shown only when "Admin" is picked; see .signup-form:has() in orbit.css. #}
-      {{ field(form.admin_code, extra_class="only-admin", hint="Ask whoever runs ORBIT for the admin code.") }}
+      {# Hidden while "Student" is picked; see .signup-form:has() in orbit.css. #}
+      {{ field(form.access_code, extra_class="needs-code",
+               hint="Staff and admin accounts need a code from whoever runs ORBIT. Staff files get the Official stamp; only admins manage accounts.") }}
       {{ field(form.name) }}
       {{ field(form.email, hint="Use your university email.") }}
       {{ field(form.password, hint="At least 8 characters.") }}

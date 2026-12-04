@@ -36,24 +36,29 @@ class SignupForm(FlaskForm):
         validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
     )
     account_type = RadioField("Account type", default="student", choices=[
-        SelectChoice("student", "Student"), SelectChoice("admin", "Admin"),
+        SelectChoice("student", "Student"), SelectChoice("staff", "Staff"), SelectChoice("admin", "Admin"),
     ])
-    admin_code = PasswordField("Admin code")
+    # Staff get the Official stamp and admins manage accounts, so both need a
+    # code from whoever runs ORBIT. Students don't, and their box is ignored.
+    access_code = PasswordField("Access code")
     submit = SubmitField("Sign up")
+
+    CODE_SETTINGS = {"staff": "STAFF_SIGNUP_CODE", "admin": "ADMIN_SIGNUP_CODE"}
 
     def validate_email(self, field):
         """WTForms runs validate_<fieldname> automatically after the built-in checks."""
         if db.session.scalar(db.select(User).filter_by(email=field.data.lower())):
             raise ValidationError("An account with this email already exists.")
 
-    def validate_admin_code(self, field):
-        if self.account_type.data != "admin":
-            return
+    def validate_access_code(self, field):
+        setting = self.CODE_SETTINGS.get(self.account_type.data)
+        if setting is None:
+            return  # a student account
         # compare_digest takes the same time however close a guess is, so the
         # response time never hints at how many characters were right.
-        expected = current_app.config["ADMIN_SIGNUP_CODE"]
+        expected = current_app.config[setting]
         if not hmac.compare_digest((field.data or "").encode(), expected.encode()):
-            raise ValidationError("That admin code is not right.")
+            raise ValidationError(f"That {self.account_type.data} code is not right.")
 
 
 def remove_spaces(value):

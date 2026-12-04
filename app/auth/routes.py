@@ -92,10 +92,9 @@ def signup():
 
     form = SignupForm()
     if form.validate_on_submit():
-        # Students, or admins who typed the admin code (checked by the form).
-        # Staff accounts are promoted by an admin or with `flask make-staff`.
-        role = "admin" if form.account_type.data == "admin" else "student"
-        user = User(name=form.name.data, email=form.email.data, role=role)
+        # Students, or staff and admins who typed the right code (checked by the
+        # form, which only accepts these three choices).
+        user = User(name=form.name.data, email=form.email.data, role=form.account_type.data)
         user.set_password(form.password.data)
         if not verification_required():
             user.mark_verified()  # verification is switched off: ready straight away

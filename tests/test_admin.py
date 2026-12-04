@@ -30,28 +30,28 @@ def edit(client, user, **overrides):
 # --- Signing up as admin -------------------------------------------------------------
 
 def test_signup_with_the_admin_code_makes_an_admin(client):
-    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "admin_code": "admin"})
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "access_code": "admin"})
     assert response.status_code == 302
     assert db.session.scalar(db.select(User)).role == "admin"
 
 
 @pytest.mark.parametrize("code", ["", "Admin", "admin ", "wrong"])
 def test_wrong_admin_code_is_rejected(client, code):
-    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "admin_code": code})
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "access_code": code})
     assert b"That admin code is not right." in response.data
     assert db.session.scalar(db.select(User)) is None
 
 
 def test_admin_code_comes_from_config(app, client):
     app.config["ADMIN_SIGNUP_CODE"] = "a-long-real-secret"
-    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "admin_code": "admin"})
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "access_code": "admin"})
     assert b"That admin code is not right." in response.data
-    client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "admin_code": "a-long-real-secret"})
+    client.post("/auth/signup", data={**SIGNUP, "account_type": "admin", "access_code": "a-long-real-secret"})
     assert db.session.scalar(db.select(User)).is_admin
 
 
-def test_student_signup_ignores_the_admin_code_box(client):
-    client.post("/auth/signup", data={**SIGNUP, "account_type": "student", "admin_code": "anything"})
+def test_student_signup_ignores_the_code_box(client):
+    client.post("/auth/signup", data={**SIGNUP, "account_type": "student", "access_code": "anything"})
     assert db.session.scalar(db.select(User)).role == "student"
 
 
@@ -61,14 +61,46 @@ def test_signup_without_account_type_is_a_student(client):
 
 
 def test_made_up_account_type_is_rejected(client):
-    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "admin_code": "admin"})
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "teacher", "access_code": "admin"})
     assert b"Not a valid choice" in response.data
     assert db.session.scalar(db.select(User)) is None
 
 
 def test_signup_page_has_the_switch(client):
     page = client.get("/auth/signup").get_data(as_text=True)
-    assert 'value="admin"' in page and "Admin code" in page
+    assert 'value="staff"' in page and 'value="admin"' in page and "Access code" in page
+
+
+# --- Signing up as staff -------------------------------------------------------------
+
+def test_signup_with_the_staff_code_makes_staff(client):
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "access_code": "staff"})
+    assert response.status_code == 302
+    user = db.session.scalar(db.select(User))
+    assert user.role == "staff" and user.is_staff and not user.is_admin
+
+
+@pytest.mark.parametrize("code", ["", "admin", "Staff", "wrong"])
+def test_wrong_staff_code_is_rejected(client, code):
+    response = client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "access_code": code})
+    assert b"That staff code is not right." in response.data
+    assert db.session.scalar(db.select(User)) is None
+
+
+def test_staff_code_comes_from_config(app, client):
+    app.config["STAFF_SIGNUP_CODE"] = "faculty-2026"
+    client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "access_code": "staff"})
+    assert db.session.scalar(db.select(User)) is None
+    client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "access_code": "faculty-2026"})
+    assert db.session.scalar(db.select(User)).role == "staff"
+
+
+def test_new_staff_get_the_stamp_but_not_the_admin_pages(app, client):
+    app.config["REQUIRE_EMAIL_VERIFICATION"] = False
+    client.post("/auth/signup", data={**SIGNUP, "account_type": "staff", "access_code": "staff"})
+    assert client.get("/admin/").status_code == 403
+    assert "Staff" in client.get("/auth/profile").get_data(as_text=True)
+    assert client.get("/courses/new").status_code == 200  # staff can still create courses
 
 
 # --- Who can open the admin pages ---------------------------------------------------

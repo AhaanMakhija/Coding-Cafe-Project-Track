@@ -210,7 +210,7 @@ main.wrap { padding-top: 40px; padding-bottom: 80px; }
    :has() checks which radio button is selected. */
 .resource-form:has(input[name="kind"][value="file"]:checked) .only-link { display: none; }
 .resource-form:has(input[name="kind"][value="link"]:checked) .only-file { display: none; }
-.signup-form:not(:has(input[name="account_type"][value="admin"]:checked)) .only-admin { display: none; }
+.signup-form:has(input[name="account_type"][value="student"]:checked) .needs-code { display: none; }
 
 /* ---------- Auth pages: split layout ---------- */
 
