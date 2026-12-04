@@ -194,6 +194,13 @@ def test_admin_sets_a_new_password_that_works(client, admin, student):
     assert response.status_code == 302
 
 
+def test_admin_setting_their_own_password_stays_logged_in(client, admin):
+    log_in(client, admin)
+    edit(client, admin, new_password="brand-new-pass")
+    assert client.get("/admin/").status_code == 200  # not sent to log in
+    assert admin.check_password("brand-new-pass")
+
+
 def test_empty_password_box_keeps_the_old_password(client, admin, student):
     log_in(client, admin)
     old_hash = student.password_hash

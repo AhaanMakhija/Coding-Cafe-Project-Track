@@ -1,6 +1,7 @@
 """Routes for the admin pages. All URLs here start with /admin."""
 
 from flask import flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_user
 from sqlalchemy import func, or_
 
 from app.admin import bp
@@ -74,6 +75,10 @@ def user_detail(user_id):
             user.clear_failed_logins()
             changes.append("unlocked")
         db.session.commit()
+        if form.new_password.data and user.id == current_user.id:
+            # A new password logs the account out everywhere; keep this browser logged in,
+            # like Settings → Change password does.
+            login_user(user)
 
         flash(f"Updated {user.name}: {', '.join(changes)}." if changes else "Nothing changed.",
               "success" if changes else "info")
