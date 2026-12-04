@@ -177,12 +177,23 @@ def test_student_saves_link(client, student, course):
     "javascript:alert(1)",        # would run code when clicked
     "drive.google.com/folder",    # no scheme
     "ftp://files.example.com/x",  # not a web link
+    "https://",                   # no website
+    "http://exa mple.com/x",      # space in the website name
+    "https://exa<mple.com",       # a character web addresses can't have
+    "https://example.com/my notes",  # a space, so the link would break
 ])
 def test_bad_links_are_rejected(client, student, course, url):
     log_in(client, student)
     response = add_link(client, course, url=url)
     assert response.status_code == 200
     assert db.session.query(Resource).count() == 0
+
+
+@pytest.mark.parametrize("url", ["https://münchen.de/plan", "http://localhost:5001/x",
+                                 "https://docs.google.com/document/d/a-b_c/edit?usp=sharing"])
+def test_unusual_but_real_links_are_accepted(client, student, course, url):
+    log_in(client, student)
+    assert add_link(client, course, url=url).status_code == 302
 
 
 # --- Downloading -----------------------------------------------------------------

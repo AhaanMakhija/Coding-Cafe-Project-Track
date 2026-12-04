@@ -79,6 +79,13 @@ def test_duplicate_course_in_same_term_is_rejected(client, staff, course):
     assert db.session.query(Course).count() == 1
 
 
+def test_same_course_with_term_in_other_capitals_is_rejected(client, staff, course):
+    log_in(client, staff)
+    response = create_course(client, code="cs101", term="fall 2026")
+    assert b"already exists for Fall 2026" in response.data
+    assert db.session.query(Course).count() == 1
+
+
 def test_same_code_in_another_term_is_allowed(client, staff, course):
     log_in(client, staff)
     assert create_course(client, code="CS101", term="Spring 2027").status_code == 302

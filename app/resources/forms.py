@@ -1,8 +1,10 @@
 """Forms for courses and resources."""
 
+import re
 from urllib.parse import urlsplit
 
 from flask_wtf import FlaskForm
+from sqlalchemy import func
 from flask_wtf.file import FileAllowed, FileField
 from wtforms import RadioField, SelectChoice, SelectField, StringField, SubmitField, URLField
 from wtforms.validators import DataRequired, Length, ValidationError
@@ -30,11 +32,13 @@ class CourseForm(FlaskForm):
 
     def validate_code(self, field):
         # Checked here too (not only by the database) so the user sees a clear message.
+        # The term ignores capitals: "fall 2026" is the same term as "Fall 2026".
         exists = db.session.scalar(
-            db.select(Course).filter_by(code=field.data, term=self.term.data)
+            db.select(Course).where(Course.code == field.data,
+                                    func.lower(Course.term) == (self.term.data or "").lower())
         )
         if exists:
-            raise ValidationError(f"{field.data} already exists for {self.term.data}.")
+            raise ValidationError(f"{field.data} already exists for {exists.term}.")
 
 
 class ResourceForm(FlaskForm):
@@ -102,3 +106,7 @@ def check_web_url(value):
     parts = urlsplit(value)
     if parts.scheme not in ("http", "https") or not parts.netloc:
         raise ValidationError("Enter a full link starting with http:// or https://")
+    # A website name is letters (any language), digits, dots and dashes;
+    # "exa mple.com" or "exa<mple.com" can't open.
+    if any(ch.isspace() for ch in value) or not re.fullmatch(r"[\w.-]+", parts.hostname or ""):
+        raise ValidationError("That link has a space or a character a web address can't have.")
