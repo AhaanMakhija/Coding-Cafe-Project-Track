@@ -34,7 +34,8 @@ def is_safe_next_url(target):
     Without this check, a link like /auth/login?next=https://evil.example could
     send someone to a fake site straight after they log in (an "open redirect").
     """
-    if not target:
+    if not target or "\\" in target:
+        # Browsers read "/\evil.example" as "//evil.example", another site.
         return False
     parts = urlsplit(target)
     return not parts.scheme and not parts.netloc and target.startswith("/")
@@ -106,7 +107,7 @@ def signup():
             flash("Welcome to ORBIT! Your account is ready.", "success")
             return redirect(url_for("auth.profile"))
         if not send_verification(user):
-            flash("Your account is ready, but we couldn't send the email. Try “Send it again”.", "error")
+            flash("Your account is ready, but we couldn't send the email. Try “Send a new code”.", "error")
         return redirect(url_for("auth.verify_pending"))
 
     return render_template("auth/signup.html", form=form)
@@ -326,7 +327,7 @@ def update_details():
 
     if email_changed and not user.is_verified:
         if not send_verification(user):
-            flash("Saved, but we couldn't send the email. Try “Send it again”.", "error")
+            flash("Saved, but we couldn't send the email. Try “Send a new code”.", "error")
         return redirect(url_for("auth.verify_pending"))
     flash("Saved your details.", "success")
     return redirect(url_for("auth.settings"))

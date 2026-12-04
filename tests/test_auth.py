@@ -118,6 +118,7 @@ def test_login_ignores_external_next_url(client, student):
     ("/auth/profile", True),
     ("https://evil.example", False),
     ("//evil.example", False),
+    ("/\\evil.example", False),  # browsers read /\ as //
     ("profile", False),
     ("", False),
     (None, False),
