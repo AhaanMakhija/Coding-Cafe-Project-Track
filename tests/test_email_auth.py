@@ -114,7 +114,7 @@ def test_signup_still_works_when_email_fails(client, smtp):
 def test_outbox_page_shows_emails_with_clickable_links(client):
     client.post("/auth/signup", data=SIGNUP)
     page = client.get("/dev/outbox").get_data(as_text=True)
-    assert "Verify your ORBIT email" in page and '<a href="http://localhost/auth/verify/' in page
+    assert "is your ORBIT code" in page and '<a href="http://localhost/auth/verify/' in page
 
 
 def test_outbox_page_is_hidden_outside_development(app, client, smtp):
@@ -226,7 +226,7 @@ def test_resend_waits_a_minute_between_emails(client):
     with client.session_transaction() as session:
         session["last_verify_email"] -= 61  # pretend a minute has passed
     response = client.post("/auth/verify/resend", follow_redirects=True)
-    assert "Sent a new link" in response.get_data(as_text=True)
+    assert "Sent a new code" in response.get_data(as_text=True)
     assert len(read_outbox()) == 2
 
 

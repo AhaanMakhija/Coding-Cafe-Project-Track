@@ -71,6 +71,8 @@ class User(UserMixin, db.Model):
     courses = db.relationship("Course", secondary=enrollment, back_populates="students")
     resources = db.relationship("Resource", back_populates="uploader")
     class_slots = db.relationship("ClassSlot", back_populates="user")
+    # The 6-digit code we last emailed them, if they haven't used it yet.
+    email_code = db.relationship("EmailCode", uselist=False, cascade="all, delete-orphan")
 
     @validates("role")
     def validate_role(self, key, value):
@@ -165,6 +167,20 @@ def load_user(cookie_id):
     if user is None or not hmac.compare_digest(user.password_fingerprint, fingerprint):
         return None
     return user
+
+
+class EmailCode(db.Model):
+    """The 6-digit code emailed to prove someone owns their address (see app/auth/codes.py).
+
+    One row per user: sending a new code replaces the old one. A separate table,
+    not columns on User, so existing databases get it from create_all().
+    """
+
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    email = db.Column(db.String(120), nullable=False)  # the address it was sent to
+    code_hash = db.Column(db.String(64), nullable=False)  # never the code itself
+    expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+    tries_left = db.Column(db.Integer, nullable=False)
 
 
 class Course(db.Model):

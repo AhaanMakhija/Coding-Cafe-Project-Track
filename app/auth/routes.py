@@ -7,8 +7,10 @@ from flask import current_app, flash, redirect, render_template, request, sessio
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.auth import bp
+from app.auth.codes import CodeError, check_code, new_code
 from app.auth.forms import (
     AccountForm, ChangePasswordForm, ForgotPasswordForm, LoginForm, ResetPasswordForm, SignupForm,
+    VerifyCodeForm,
 )
 from app.auth.tokens import TokenError, make_token, read_token
 from app.extensions import db
@@ -56,10 +58,16 @@ def verification_required():
 
 
 def send_verification(user):
-    """Email the user a link to verify their address. Returns False if sending failed."""
+    """Email the user a 6-digit code (and a link, as a backup) to verify their address.
+
+    Returns False if sending failed.
+    """
+    code = new_code(user)
+    db.session.commit()
     link = url_for("auth.verify_email", token=make_token(user, "verify-email"), _external=True)
     try:
-        send_email(user.email, "Verify your ORBIT email", "email/verify.txt", user=user, link=link)
+        send_email(user.email, f"{code} is your ORBIT code", "email/verify.txt",
+                   user=user, code=code, link=link)
     except MailError:
         return False
     note_email_sent("verify")
@@ -105,14 +113,44 @@ def signup():
     return render_template("auth/signup.html", form=form)
 
 
-@bp.route("/verify")
+CODE_PROBLEMS = {
+    "expired": "That code has expired. Codes work for 10 minutes, so send a new one.",
+    "missing": "That code doesn't work any more. Send a new one.",
+}
+
+
+@bp.route("/verify", methods=["GET", "POST"])
 @login_required
 def verify_pending():
-    """"Check your email" page, shown until the account is verified."""
-    if current_user.is_verified or not verification_required():
+    """"Check your email" page: type the 6-digit code to finish signing up."""
+    user = current_user._get_current_object()
+    if user.is_verified or not verification_required():
         return redirect(url_for("auth.profile"))
-    return render_template("auth/verify_pending.html", wait=wait_before_next_email("verify"),
-                           show_outbox=outbox_page_available())
+
+    form = VerifyCodeForm()
+    status = 200
+    if form.validate_on_submit():
+        try:
+            check_code(user, form.code.data)
+        except CodeError as error:
+            if error.reason != "wrong":
+                message = CODE_PROBLEMS[error.reason]
+            elif error.tries_left:
+                message = f"That code isn't right. {error.tries_left} {'try' if error.tries_left == 1 else 'tries'} left."
+            else:
+                message = "That code isn't right, and that was the last try. Send a new code."
+            form.code.errors.append(message)
+            status = 400
+        else:
+            user.mark_verified()
+            db.session.commit()
+            flash("Email verified. Welcome to ORBIT!", "success")
+            return redirect(url_for("auth.profile"))
+        db.session.commit()  # save the used-up try
+    elif form.is_submitted():
+        status = 400
+    return render_template("auth/verify_pending.html", form=form, wait=wait_before_next_email("verify"),
+                           show_outbox=outbox_page_available()), status
 
 
 @bp.route("/verify/resend", methods=["POST"])
@@ -124,7 +162,7 @@ def resend_verification():
     if wait:
         flash(f"Please wait {wait} seconds before asking for another email.", "warning")
     elif send_verification(current_user):
-        flash(f"Sent a new link to {current_user.email}.", "success")
+        flash(f"Sent a new code to {current_user.email}.", "success")
     else:
         flash("We couldn't send the email just now. Please try again in a minute.", "error")
     return redirect(url_for("auth.verify_pending"))

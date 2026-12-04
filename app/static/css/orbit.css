@@ -553,6 +553,14 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
 .mail-body { white-space: pre-line; overflow-wrap: anywhere; border-top: 1px solid var(--line-soft); padding-top: 14px; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .wrong-email { margin: 18px 0 0; }
+/* The code box: big spaced digits, easy to check against the email. */
+.code-field input {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  letter-spacing: 0.35em;
+  max-width: 12ch;
+}
+.code-resend-title { margin-top: 28px; }
 
 /* ---------- Touch screens (phones and tablets) ----------
    "pointer: coarse" means the main input is a finger, not a mouse. Fingers need

@@ -7,7 +7,7 @@ from flask_wtf import FlaskForm
 from wtforms import (
     BooleanField, EmailField, PasswordField, RadioField, SelectChoice, StringField, SubmitField,
 )
-from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Regexp, ValidationError
 
 from app.extensions import db
 from app.models import User
@@ -54,6 +54,22 @@ class SignupForm(FlaskForm):
         expected = current_app.config["ADMIN_SIGNUP_CODE"]
         if not hmac.compare_digest((field.data or "").encode(), expected.encode()):
             raise ValidationError("That admin code is not right.")
+
+
+def remove_spaces(value):
+    """"482 913" -> "482913": people often copy a code with a space in it."""
+    return "".join(value.split()) if isinstance(value, str) else value
+
+
+class VerifyCodeForm(FlaskForm):
+    code = StringField(
+        "6-digit code", filters=[remove_spaces],
+        validators=[DataRequired(message="Enter the code from the email."),
+                    Regexp(r"^\d{6}$", message="The code is 6 digits, like 482913.")],
+        # Phones show a number pad and offer the code straight from the email.
+        render_kw={"inputmode": "numeric", "autocomplete": "one-time-code", "maxlength": 7},
+    )
+    submit = SubmitField("Verify")
 
 
 class LoginForm(FlaskForm):
