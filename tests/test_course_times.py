@@ -1,11 +1,11 @@
 """Tests for a course's own timetable (app/calendar/course_times.py)."""
 
-from datetime import time
+from datetime import datetime, time, timedelta
 
 import pytest
 
 from app.extensions import db
-from app.models import ClassSlot, Course, CourseTime
+from app.models import ClassSlot, Course, CourseTime, Event
 from conftest import log_in
 
 
@@ -54,6 +54,24 @@ def test_course_classes_feed_repeats_every_week(client, student, course):
     assert [(c["daysOfWeek"], c["startTime"], c["title"]) for c in feed] == [
         ([1], "09:00", "CS101 · 204"), ([3], "14:30", "CS101 · Lab 2")]
     assert all(c["id"].startswith("course-time-") for c in feed)
+
+
+def test_course_events_feed_shows_only_this_courses_events(client, student, course):
+    other = Course(code="MA102", name="Calculus", term="Fall 2026")
+    start = datetime(2026, 11, 2, 10)
+    db.session.add_all([
+        Event(title="Quiz", course=course, creator=student, start_at=start, end_at=start + timedelta(hours=1)),
+        Event(title="Exam", course=other, creator=student, start_at=start, end_at=start + timedelta(hours=1)),
+        Event(title="Fair", creator=student, start_at=start, end_at=start + timedelta(hours=1)),
+    ])
+    db.session.commit()
+    log_in(client, student)
+    feed = client.get(f"/calendar/courses/{course.id}/api/events"
+                      "?start=2026-11-02T00:00:00&end=2026-11-09T00:00:00").get_json()
+    assert [e["title"] for e in feed] == ["CS101: Quiz"]
+    # Outside the dates on screen, nothing.
+    assert client.get(f"/calendar/courses/{course.id}/api/events"
+                      "?start=2026-12-01T00:00:00&end=2026-12-08T00:00:00").get_json() == []
 
 
 def test_feeds_need_login_and_a_real_course(client, student, course):
