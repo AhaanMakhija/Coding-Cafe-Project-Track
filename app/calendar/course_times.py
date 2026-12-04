@@ -68,8 +68,13 @@ def new_course_time(course_id):
     course = db.get_or_404(Course, course_id)
     form = CourseTimeForm()
     if form.validate_on_submit():
-        time = CourseTime(course=course, weekday=form.weekday.data, start_time=form.start_time.data,
+        time = CourseTime(weekday=form.weekday.data, start_time=form.start_time.data,
                           end_time=form.end_time.data, room=form.room.data or "")
+        if any(t.same_time_as(time) for t in course.times):
+            # A twin would share everyone's copies, so removing one would wipe them both.
+            form.weekday.errors.append(f"{course.code} already meets at this time.")
+            return render_template("calendar/course_time_form.html", form=form, course=course), 400
+        time.course = course
         db.session.add(time)
         for student in course.students:
             add_time_to(student, time)

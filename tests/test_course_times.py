@@ -110,6 +110,16 @@ def test_staff_add_a_time_for_everyone_in_the_course(client, student, staff, cou
     assert [s.weekday for s in student.class_slots] == [4]  # copied to the member
 
 
+def test_the_same_time_cannot_be_added_twice(client, staff, course):
+    # A twin would share everyone's copies, so removing one would wipe both.
+    log_in(client, staff)
+    response = client.post(f"/calendar/courses/{course.id}/times/new",
+                           data=time_form(weekday=0, start_time="09:00", end_time="10:30", room="204"))
+    assert response.status_code == 400
+    assert "already meets at this time" in response.get_data(as_text=True)
+    assert len(course.times) == 2
+
+
 def test_staff_remove_a_time_from_everyone_but_keep_changed_copies(client, student, staff, course):
     student.courses.append(course)
     monday, wednesday = course.times
