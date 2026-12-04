@@ -71,7 +71,7 @@ RESOURCES = [
     ("EN107", "Essay marking rubric", "assignment", "essay, rubric", "meera", "essay_rubric.pdf", 16),
 ]
 
-# (course code or None for campus-wide, title, day offset from today, start hour,
+# (course code or None for campus-wide, title, day offset from today (negative = past), start hour,
 #  hours long, venue, description, added by)
 EVENTS = [
     (None, "Hackathon kickoff", 1, 17, 2, "Main auditorium",
@@ -101,22 +101,42 @@ EVENTS = [
     ("EC105", "Essay draft due", 9, 23, 1, "", "", "arjun"),
     ("BI106", "Lab practical", 4, 9, 2, "Biology lab", "Wear closed shoes and a lab coat.", "arjun"),
     ("EN107", "Peer review workshop", 6, 12, 1, "Room 15", "Bring two printed copies of your draft.", "meera"),
+    # Already happened (negative days), so past weeks aren't empty and the
+    # "Whole calendar" download has more in it than "Upcoming only".
+    (None, "Campus clean-up drive", -2, 8, 2, "Main gate", "Gloves and bags provided.", "arjun"),
+    (None, "Open mic night", -6, 19, 2, "Amphitheatre", "Music, poetry and stand-up.", "meera"),
+    ("CS101", "Quiz 1", -9, 10, 1, "Lecture hall 1", "Variables, types and if statements.", "meera"),
+    ("CS101", "Lab 2 due", -5, 23, 1, "", "Submit on the course portal before midnight.", "meera"),
+    ("CS201", "Quiz 1: complexity", -8, 11, 1, "Lecture hall 2", "Big-O of loops and simple recursion.", "meera"),
+    ("MA102", "Problem set 3 due", -1, 23, 1, "", "", "arjun"),
+    ("PH103", "Lab 2 report due", -3, 17, 1, "", "", "arjun"),
+    ("AI210", "Python and NumPy refresher", -4, 19, 2, "Lab 5", "Optional. Bring a laptop.", "arjun"),
+    ("EN107", "Essay 1 due", -7, 23, 1, "", "500 words on a topic of your choice.", "meera"),
 ]
 
-# When each course meets: code -> [(weekday 0 = Monday, start, end, room)].
-# Every student who joined a course gets all of its times on their own
-# timetable, so classmates share them. No student's classes overlap.
+# The daily blocks every course is fitted into: four 90-minute lecture blocks,
+# plus two 1-hour blocks for tutorials and labs (lunch is 1:30-2:30 PM).
+L1, L2, L3, L4 = [(time(9), time(10, 30)), (time(10, 45), time(12, 15)),
+                  (time(14, 30), time(16)), (time(16, 15), time(17, 45))]
+T1, T2 = [(time(12, 30), time(13, 30)), (time(18), time(19))]
+MON, TUE, WED, THU, FRI = range(5)
+
+# When each course meets: code -> [(weekday, start, end, room)].
+# Every course has two lectures and one tutorial or lab a week. Every pair of
+# courses shares at least one student, so no two courses ever use the same block,
+# which means no student's classes overlap. Every student who joined a course
+# gets all of its times on their own timetable, so classmates share them.
 COURSE_TIMES = {
-    "CS101": [(0, time(10), time(11, 30), "204"), (3, time(10), time(11, 30), "204")],
-    "MA102": [(1, time(9), time(10, 30), "112"), (4, time(9), time(10, 30), "112")],
-    "PH103": [(2, time(14), time(15, 30), "Lab 3")],
-    "DT104": [(3, time(15), time(17), "Design studio")],
-    "CS201": [(1, time(11), time(12, 30), "301"), (3, time(13), time(14, 30), "301")],
-    "MA201": [(1, time(15, 45), time(17, 15), "220"), (4, time(11), time(12, 30), "220")],
-    "AI210": [(0, time(15), time(16, 30), "Lab 5"), (2, time(10), time(11, 30), "Lab 5")],
-    "EC105": [(1, time(14), time(15, 30), "108"), (4, time(15, 30), time(17), "108")],
-    "BI106": [(2, time(16), time(17, 30), "Biology lab")],
-    "EN107": [(0, time(12), time(13), "15"), (4, time(14), time(15), "15")],
+    "CS101": [(MON, *L1, "204"), (WED, *L3, "204"), (TUE, *T2, "Lab 2")],
+    "MA102": [(MON, *L2, "112"), (THU, *L1, "112"), (WED, *T1, "112")],
+    "PH103": [(TUE, *L3, "118"), (FRI, *L1, "118"), (FRI, *T2, "Lab 3")],
+    "DT104": [(MON, *L4, "Design studio"), (THU, *L3, "Design studio"), (THU, *T2, "Design studio")],
+    "CS201": [(TUE, *L2, "301"), (THU, *L2, "301"), (MON, *T2, "301")],
+    "MA201": [(TUE, *L1, "220"), (FRI, *L2, "220"), (WED, *T2, "220")],
+    "AI210": [(MON, *L3, "Lab 5"), (WED, *L2, "Lab 5"), (THU, *T1, "Lab 5")],
+    "EC105": [(WED, *L1, "108"), (FRI, *L3, "108"), (TUE, *T1, "108")],
+    "BI106": [(TUE, *L4, "125"), (THU, *L4, "125"), (FRI, *T1, "Biology lab")],
+    "EN107": [(WED, *L4, "15"), (FRI, *L4, "15"), (MON, *T1, "15")],
 }
 
 # (course, title, body, author, hours ago, replies: [(body, author, hours ago, attached file or None)])

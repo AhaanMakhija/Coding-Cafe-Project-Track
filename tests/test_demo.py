@@ -23,8 +23,8 @@ def test_seed_fills_every_table(app):
 
     assert count(User) == 6
     assert count(Course) == 10
-    assert count(Event) == 25  # 4 campus-wide + 21 course events
-    assert count(ClassSlot) == 38  # every member of a course gets its weekly times
+    assert count(Event) == 34  # 6 campus-wide + 28 course events
+    assert count(ClassSlot) == 66  # 3 a week per course, for each of its 22 members
     assert count(Thread) == 5
     assert count(Post) == 5
     assert count(Resource) == 19  # 18 library resources + 1 board attachment
@@ -42,10 +42,27 @@ def test_demo_files_exist_and_are_pdfs(app):
             assert f.read(5) == b"%PDF-"
 
 
-def test_demo_events_are_in_the_future(app):
+def test_demo_has_past_and_upcoming_events(app):
+    # Past ones fill earlier weeks and make "Whole calendar" differ from "Upcoming only".
     run_seed(app, "--password", DEMO_PASSWORD)
     events = db.session.scalars(db.select(Event)).all()
-    assert all(e.start_at > datetime.now() for e in events)
+    now = datetime.now()
+    assert sum(e.end_at < now for e in events) == 9
+    assert sum(e.start_at > now for e in events) == 25
+
+
+def test_every_course_meets_three_times_a_week():
+    from app.demo import COURSE_TIMES, COURSES
+    assert set(COURSE_TIMES) == {code for code, _name, _members in COURSES}
+    for code, times in COURSE_TIMES.items():
+        assert len(times) == 3, code
+
+
+def test_riyas_week_is_full(app, client):
+    run_seed(app, "--password", DEMO_PASSWORD)
+    riya = db.session.scalar(db.select(User).filter_by(email="riya@orbit-demo.edu"))
+    assert len(riya.class_slots) == 21
+    assert {s.weekday for s in riya.class_slots} == {0, 1, 2, 3, 4}  # classes every weekday
 
 
 def test_demo_account_can_log_in_and_browse(app, client):

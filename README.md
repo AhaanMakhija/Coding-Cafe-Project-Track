@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 403 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 405 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -115,11 +115,11 @@ It prints six demo accounts (three students, two staff, one admin) and one share
 
 | Log in as | To see |
 | --- | --- |
-| `riya@orbit-demo.edu` | A student with seven courses, a full weekly timetable and board posts |
+| `riya@orbit-demo.edu` | A student with seven courses, 21 classes a week (two lectures and a tutorial or lab per course) and board posts |
 | `meera@orbit-demo.edu` | Staff: create courses, post campus-wide events |
 | `admin@orbit-demo.edu` | Admin: the Admin page with every account |
 
-Demo accounts are already verified, so they skip the email step. There are ten courses, and each student's timetable comes from their courses' class times, so classmates share them and nobody's classes overlap. Every course has its own sample events (exams, deadlines, office hours, a study group). Dates are worked out from today, so events are always coming up and posts are always recent. Log in as two accounts in two different browsers to see one account's changes appear for the other on refresh.
+Demo accounts are already verified, so they skip the email step. There are ten courses, and each student's timetable comes from their courses' class times, so classmates share them and nobody's classes overlap. Every course meets three times a week, in blocks that never clash, and has its own sample events (exams, deadlines, office hours, a study group). Dates are worked out from today: most events are coming up, a few happened last week (so past weeks and the "Whole calendar" download aren't empty), and posts are always recent. Log in as two accounts in two different browsers to see one account's changes appear for the other on refresh.
 
 > **Upgrading from an earlier version?** The database layout changed (accounts now record email verification and failed logins). Everyone is logged out once, because login cookies changed format. Run `flask --app app seed-demo --reset`, or delete `instance/orbit.db`, so the tables are recreated.
 
@@ -147,7 +147,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-403 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+405 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links (expired, tampered, reused), lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -273,7 +273,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (403 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (405 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations
