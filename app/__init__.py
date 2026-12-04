@@ -4,7 +4,7 @@ import os
 
 from flask import Flask, render_template
 
-from app import demo, errors, mail, template_filters
+from app import demo, email_setup, errors, mail, template_filters
 from app.extensions import csrf, db, login_manager
 from config import Config
 
@@ -56,6 +56,7 @@ def create_app(config_class=Config):
     errors.register(app)
     demo.register(app)  # the `flask seed-demo` command
     mail.register(app)  # the outbox folder and /dev/outbox
+    email_setup.register(app)  # the `flask setup-email` command
 
     @app.after_request
     def security_headers(response):

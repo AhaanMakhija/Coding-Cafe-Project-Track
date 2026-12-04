@@ -43,17 +43,28 @@ def send_email(to, subject, template, **context):
     if not config["MAIL_SERVER"]:
         save_to_outbox(message)
         return
+    deliver(message, config)
 
+
+def deliver(message, settings):
+    """Send `message` through the SMTP server in `settings` (the MAIL_* keys).
+
+    Separate from send_email so `flask setup-email` can try new settings before
+    saving them.
+
+    Raises:
+        MailError: if the server refused (e.g. a wrong password) or couldn't be reached.
+    """
     try:
-        with smtplib.SMTP(config["MAIL_SERVER"], config["MAIL_PORT"], timeout=10) as server:
-            if config["MAIL_USE_TLS"]:
+        with smtplib.SMTP(settings["MAIL_SERVER"], settings["MAIL_PORT"], timeout=10) as server:
+            if settings["MAIL_USE_TLS"]:
                 server.starttls()  # encrypt the connection before sending the password
-            if config["MAIL_USERNAME"]:
-                server.login(config["MAIL_USERNAME"], config["MAIL_PASSWORD"])
+            if settings["MAIL_USERNAME"]:
+                server.login(settings["MAIL_USERNAME"], settings["MAIL_PASSWORD"])
             server.send_message(message)
     except (smtplib.SMTPException, OSError) as error:
         # Logged for whoever runs the server; the user just sees "try again".
-        current_app.logger.error("Could not send email to %s: %s", to, error)
+        current_app.logger.error("Could not send email to %s: %s", message["To"], error)
         raise MailError(str(error)) from error
 
 

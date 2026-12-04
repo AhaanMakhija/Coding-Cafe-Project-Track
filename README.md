@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 459 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 468 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -61,14 +61,16 @@ Open <http://127.0.0.1:5000>. The database (`instance/orbit.db`) and its tables 
 
 New accounts verify their email by typing the 6-digit code it contains (or clicking its link), and forgotten passwords are reset with an emailed link. Out of the box no mail server is set up, so ORBIT **saves** each email instead of sending it: open <http://127.0.0.1:5000/dev/outbox> to read them, copy the code or click the links. That page only exists while running with `--debug`.
 
-To send real email, set the `MAIL_*` variables (see [Configuration](#configuration)). The easiest way is a `.env` file: copy `.env.example` to `.env`, fill in the Gmail lines and remove their `#`. Flask loads it on start (python-dotenv), and `.env` is git-ignored so the password stays on your computer. For Gmail, turn on 2-step verification and create an *app password* first. Or set them in the terminal:
+**Sending real email through Gmail** takes two steps:
 
-```bash
-# Windows (PowerShell)
-$env:MAIL_SERVER="smtp.gmail.com"; $env:MAIL_USERNAME="you@gmail.com"; $env:MAIL_PASSWORD="your-app-password"
-# macOS / Linux
-export MAIL_SERVER=smtp.gmail.com MAIL_USERNAME=you@gmail.com MAIL_PASSWORD=your-app-password
-```
+1. Turn on 2-Step Verification for the Gmail account, then create an *app password* at <https://myaccount.google.com/apppasswords> (16 letters; your normal password won't work).
+2. Run this and type the address and app password when asked (the password is hidden as you type):
+
+   ```bash
+   flask --app app setup-email
+   ```
+
+It sends a test email first and only saves the settings if that works, so a wrong password is caught straight away. They're saved to `.env`, which Flask loads on start (python-dotenv) and git ignores, so the password stays on your computer. Restart ORBIT afterwards. You can also write `.env` by hand (see `.env.example`) or set the `MAIL_*` variables in the terminal (see [Configuration](#configuration)).
 
 ### Opening ORBIT on phones and other computers (same Wi-Fi)
 
@@ -151,7 +153,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-459 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+468 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -220,6 +222,7 @@ app/
   errors.py          friendly 400/403/404/405/413/500 pages
   demo.py            `flask seed-demo` sample data
   mail.py            send_email(): SMTP, or the local outbox and /dev/outbox
+  email_setup.py     `flask setup-email`: test Gmail details, then save them to .env
   models.py          the eight tables
   auth/              sign up, verify email, log in/out, password reset, settings, `flask make-staff`
     tokens.py          signed, expiring links for the emails
@@ -284,7 +287,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (459 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (468 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations
