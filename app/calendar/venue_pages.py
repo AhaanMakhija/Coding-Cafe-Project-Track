@@ -17,8 +17,13 @@ from app.models import Event, Venue
 
 
 def events_at(venue):
-    """How many events (past and upcoming) are booked at this venue."""
-    return db.session.scalar(db.select(func.count(Event.id)).where(Event.location == venue.name))
+    """How many events (past and upcoming) are booked at this venue.
+
+    Ignores capitals, like the clash check, so an older event typed as
+    "main hall" still counts as using "Main hall".
+    """
+    return db.session.scalar(db.select(func.count(Event.id))
+                             .where(func.lower(Event.location) == venue.name.lower()))
 
 
 @bp.route("/venues", methods=["GET", "POST"])
@@ -33,9 +38,10 @@ def venues():
 
     rows = [(v, events_at(v)) for v in
             db.session.scalars(db.select(Venue).order_by(func.lower(Venue.name)))]
+    # Keyed by lower-case name, for the same reason as events_at.
     upcoming = dict(db.session.execute(
-        db.select(Event.location, func.count(Event.id))
-        .where(Event.end_at >= datetime.now()).group_by(Event.location)).all())
+        db.select(func.lower(Event.location), func.count(Event.id))
+        .where(Event.end_at >= datetime.now()).group_by(func.lower(Event.location))).all())
     return render_template("calendar/venues.html", form=form, rows=rows, upcoming=upcoming)
 
 

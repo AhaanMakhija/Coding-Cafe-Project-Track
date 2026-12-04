@@ -72,6 +72,17 @@ def test_venue_in_use_stays(client, staff, venues):
     assert "Atrium" in names()
 
 
+def test_venue_used_under_other_capitals_stays(client, staff, venues):
+    # An event typed before the dropdown existed, as "atrium".
+    book(staff, "atrium")
+    log_in(client, staff)
+    page = client.get("/calendar/venues").get_data(as_text=True)
+    assert "1 event · 1 coming up" in page
+    venue = db.session.scalar(db.select(Venue).filter_by(name="Atrium"))
+    client.post(f"/calendar/venues/{venue.id}/delete")
+    assert "Atrium" in names()
+
+
 def test_students_cannot_change_the_list(client, make_user, venues):
     log_in(client, make_user())
     assert client.get("/calendar/venues").status_code == 403

@@ -20,7 +20,7 @@
                 <tr>
                   <td data-label="Venue"><strong>{{ v.name }}</strong></td>
                   <td data-label="Events">
-                    {% if used %}{{ used | plural("event") }}{% if upcoming.get(v.name) %} · {{ upcoming[v.name] }} coming up{% endif %}
+                    {% if used %}{{ used | plural("event") }}{% if upcoming.get(v.name.lower()) %} · {{ upcoming[v.name.lower()] }} coming up{% endif %}
                     {% else %}<span class="count">None yet</span>{% endif %}
                   </td>
                   <td data-label="">
