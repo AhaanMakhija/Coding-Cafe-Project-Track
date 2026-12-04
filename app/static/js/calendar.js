@@ -83,6 +83,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Layer toggles: add or remove that layer's event source.
   document.querySelectorAll("input[data-layer]").forEach((box) => {
+    // Browsers remember ticks after Back or a reload, so a box can start unticked:
+    // hide that layer straight away so the boxes and the calendar agree.
+    if (!box.checked) calendar.getEventSourceById(box.dataset.layer)?.remove();
     box.addEventListener("change", () => {
       const layer = box.dataset.layer;
       const current = calendar.getEventSourceById(layer);
