@@ -114,6 +114,14 @@ def test_verify_page_has_the_code_box(client, signed_up):
     assert 'autocomplete="one-time-code"' in page and 'inputmode="numeric"' in page
 
 
+def test_resend_wait_is_handed_to_the_live_countdown(client, signed_up):
+    # Just signed up, so a new code has to wait; resend-timer.js counts down from this number.
+    page = client.get("/auth/verify").get_data(as_text=True)
+    wait = int(re.search(r'data-wait-seconds="(\d+)"', page).group(1))
+    assert 0 < wait <= 60
+    assert "js/resend-timer.js" in page
+
+
 def test_demo_inbox_is_off_unless_switched_on(client, signed_up):
     assert "Demo inbox" not in client.get("/auth/verify").get_data(as_text=True)
 

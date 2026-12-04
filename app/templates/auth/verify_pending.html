@@ -37,11 +37,12 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="btn-row">
           <button type="submit" class="btn btn-ghost" {% if wait %}disabled{% endif %}>Send a new code</button>
-          {% if wait %}<span class="count">You can ask again in {{ wait }} seconds.</span>{% endif %}
+          {% if wait %}<span class="count" data-wait-seconds="{{ wait }}" aria-live="off">You can ask again in {{ wait }} seconds.</span>{% endif %}
         </div>
       </form>
       <p class="wrong-email">Typed the wrong email? <a href="{{ url_for('auth.settings') }}">Change it</a>
         and we'll send a new code there.</p>
     </div>
   </div>
+  <script src="{{ url_for('static', filename='js/resend-timer.js') }}"></script>
 {% endblock %}
