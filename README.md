@@ -4,6 +4,7 @@
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
 > Status: **Complete and polished.** All modules built, 482 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> What I learned along the way is in [REFLECTION.md](REFLECTION.md).
 
 ---
 
@@ -173,7 +174,7 @@ Coverage is 99%. The lines not run are the `__repr__` methods used when debuggin
 | Auth | Flask-Login + Werkzeug password hashing; itsdangerous (comes with Flask) for signed email links |
 | Email | Python's `smtplib`, or a local outbox when no server is set |
 | Forms | Flask-WTF (validation + CSRF protection) |
-| Calendar UI | FullCalendar 6, fed by two JSON routes |
+| Calendar UI | FullCalendar 6, fed by three JSON routes (campus events, course events, your classes) |
 | Tests | pytest + Flask's test client |
 
 ## Architecture
@@ -287,8 +288,8 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (482 tests); demo rehearsal next |
-| — | 15 | Final presentation | |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Done (482 tests) |
+| — | 15 | Final presentation: 6-minute talk with a live demo on the room's Wi-Fi | Ready: deck, script and demo data prepared |
 
 ## Known limitations
 
