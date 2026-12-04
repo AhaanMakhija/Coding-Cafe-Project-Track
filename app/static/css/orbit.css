@@ -393,6 +393,12 @@ a.tag:hover { color: var(--paper); background: var(--ink); }
 }
 .data-table td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 .data-table .res-title { font-size: 1.05rem; }
+.venue-missing { margin: -10px 0 18px; }
+/* Read out by screen readers but not shown, e.g. a table heading over a column of buttons. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
 .admin-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; margin-top: 8px; }
 
 /* ---------- Calendar ---------- */

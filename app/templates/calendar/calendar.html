@@ -13,6 +13,9 @@
       {% if can_add_events %}
         <a class="btn btn-ghost" href="{{ url_for('calendar.new_event') }}">Add an event</a>
       {% endif %}
+      {% if current_user.is_staff %}
+        <a class="btn btn-ghost" href="{{ url_for('calendar.venues') }}">Venues</a>
+      {% endif %}
       {# A menu with no JavaScript: <details> opens and closes on its own. #}
       <details class="menu">
         <summary class="btn btn-ghost">Download .ics</summary>

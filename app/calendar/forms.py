@@ -3,12 +3,14 @@
 from datetime import datetime, time
 
 from flask_wtf import FlaskForm
+from sqlalchemy import func
 from wtforms import DateField, SelectChoice, SelectField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Length, ValidationError
 
 from app.auth.forms import strip_spaces
 from app.calendar.venues import find_clash
-from app.models import WEEKDAYS
+from app.extensions import db
+from app.models import WEEKDAYS, Venue
 from app.template_filters import clock
 
 CAMPUS = 0  # course_id value meaning "campus-wide, no course"
@@ -49,8 +51,9 @@ class EventForm(FlaskForm):
     day = DateField("Date", validators=[DataRequired(message="Pick a date.")])
     start_time = TimeSelectField("Starts", default=time(9))
     end_time = TimeSelectField("Ends", default=time(10))
-    location = StringField("Venue", filters=[collapse_spaces], validators=[Length(max=120)],
-                           description="Two events can't use the same venue at the same time.")
+    # Picked from the Venue list (the route fills in the choices), so every
+    # booking of a room uses exactly the same name.
+    location = SelectField("Venue", description="Two events can't use the same venue at the same time.")
     description = TextAreaField("Description", filters=[strip_spaces],
                                 validators=[Length(max=2000)])
     submit = SubmitField("Save event")
@@ -85,6 +88,22 @@ class EventForm(FlaskForm):
     def end_at(self):
         if self.day.data and self.end_time.data:
             return datetime.combine(self.day.data, self.end_time.data)
+
+
+NO_VENUE = ""  # the dropdown's "No venue" option
+
+
+class VenueForm(FlaskForm):
+    name = StringField("New venue", filters=[collapse_spaces],
+                       validators=[DataRequired(), Length(max=120)],
+                       description="For example: Lecture hall 1, Room 204, Design studio")
+    submit = SubmitField("Add venue")
+
+    def validate_name(self, field):
+        # "lecture  HALL 1" is the same place as "Lecture hall 1".
+        taken = db.session.scalar(db.select(Venue).where(func.lower(Venue.name) == field.data.lower()))
+        if taken:
+            raise ValidationError(f"“{taken.name}” is already on the list.")
 
 
 class WeeklyTimeForm(FlaskForm):

@@ -9,6 +9,9 @@ from app.extensions import db
 from app.models import ClassSlot, Course, Event
 from conftest import log_in
 
+# Event forms only accept venues from the list, so every test here gets some.
+pytestmark = pytest.mark.usefixtures("venues")
+
 
 @pytest.fixture
 def course(app):

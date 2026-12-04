@@ -12,6 +12,7 @@ from app.calendar import bp
 from app.calendar.feeds import event_to_fc, parse_fc_datetime, slot_to_fc
 from app.calendar.forms import CAMPUS, ClassSlotForm, EventForm
 from app.calendar.ics import course_calendar, personal_calendar
+from app.calendar.venues import venue_choices
 from app.extensions import db
 from app.models import ClassSlot, Course, Event
 from app.permissions import can_add_event, can_manage_event
@@ -123,6 +124,7 @@ def new_event():
 
     form = EventForm()
     form.course_id.choices = choices
+    form.location.choices = venue_choices()
     # /events/new?course_id=3 (from a course page) preselects that course.
     if request.method == "GET" and request.args.get("course_id", type=int):
         form.course_id.data = request.args.get("course_id", type=int)
@@ -156,6 +158,7 @@ def edit_event(event_id):
         "description": event.description,
     })
     form.course_id.choices = calendar_choices(event)
+    form.location.choices = venue_choices(event.location)
     if form.validate_on_submit():
         course = db.session.get(Course, form.course_id.data) if form.course_id.data else None
         if course != event.course and not can_add_event(current_user, course):

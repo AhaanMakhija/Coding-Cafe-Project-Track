@@ -6,7 +6,7 @@ from flask.testing import FlaskClient
 
 from app import create_app
 from app.extensions import db
-from app.models import User
+from app.models import User, Venue
 from config import TestConfig
 
 TEST_PASSWORD = "correct-horse"
@@ -63,6 +63,15 @@ def make_user(app):
         return user
 
     return _make_user
+
+
+@pytest.fixture
+def venues(app):
+    """The venues the event form offers in tests (it only accepts venues on the list)."""
+    names = ["Atrium", "Lecture hall 1", "Main hall", "Room 204"]
+    db.session.add_all(Venue(name=n) for n in names)
+    db.session.commit()
+    return names
 
 
 def log_in(client, user):

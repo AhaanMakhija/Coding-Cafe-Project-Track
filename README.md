@@ -3,7 +3,7 @@
 **Organized Resources, Boards, Info & Timetable**: one place for Plaksha students to find course material, discuss it, and see campus events alongside their own classes.
 
 > Explorer Track project for Coding Café (FM102), 2026, built by Ahaan Makhija.
-> Status: **Complete and polished.** All modules built, 444 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
+> Status: **Complete and polished.** All modules built, 459 tests at 99% coverage, demo data ready. After the Week 6 freeze, user testing led to course calendars, AM/PM time pickers, venue clash checks, `.ics` export, an admin role, and email verification with password reset.
 
 ---
 
@@ -18,7 +18,7 @@ Course notes, slides and past papers are scattered across Drive folders, WhatsAp
 | **Accounts** | Sign up and verify your email with a 6-digit emailed code (or the link in the same email), log in, reset a forgotten password by email, and change your name, email or password in settings. Five wrong passwords lock an account for 15 minutes. Three roles: student, staff and admin; staff and admins sign up with their own access code. | ✅ Built |
 | **Courses** | Browse the catalogue, join and leave the courses you take. Each course page has a week calendar of its classes and events. Staff create courses and set when they meet; joining a course adds its classes to your calendar. | ✅ Built |
 | **Resource library** | Upload files (PDF, DOCX, PPTX, PNG, JPG; 10 MB max) or save links (Google Drive, OneDrive, YouTube, any web page). Staff uploads are stamped **official**. Search titles and tags, filter by type and source, edit or delete your own. | ✅ Built |
-| **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Two events can't book the same venue at the same time. Download your calendar (upcoming only, or the whole thing including past events), or one course's, as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
+| **Calendar** | One calendar that merges campus events (posted by staff), your courses' events (exams, deadlines, study groups, added by anyone in the course) and your own weekly classes. Week, month and list views, with layers you can switch on and off. Times are picked and shown with AM/PM. Venues are picked from a list staff keep (so one room can't appear under two spellings), and two events can't book the same venue at the same time. Download your calendar (upcoming only, or the whole thing including past events), or one course's, as an `.ics` file for Google Calendar, Outlook or Apple Calendar. | ✅ Built |
 | **Boards** | A discussion board per course. Start threads, reply, and attach files to replies (attachments also appear in the library, tagged `#board`). Staff replies are stamped so answers stand out. Authors and staff can delete. | ✅ Built |
 | **Admin** | Admins see every account with its courses and activity, search and filter them, and change any account's name, email, role or password. They can also mark an email verified or unlock a locked account. | ✅ Built |
 
@@ -94,7 +94,7 @@ Leave out `--debug` here: Flask's debugger can run code, so it must never be rea
 | Role | Can do |
 | --- | --- |
 | Student | Join courses, add resources and course events, post on boards, keep a timetable |
-| Staff | Everything a student can, plus create courses, post campus-wide events, and have uploads stamped official |
+| Staff | Everything a student can, plus create courses, keep the venue list, post campus-wide events, and have uploads stamped official |
 | Admin | Everything staff can, plus see and change every account on the **Admin** page |
 
 **Becoming an admin:** on the sign-up page choose **Admin** and type the admin code. The code is the `ADMIN_SIGNUP_CODE` setting, which is `admin` for local demos. Set it to a long secret anywhere real, or anyone could make themselves admin.
@@ -151,7 +151,7 @@ Settings live in [`config.py`](config.py). For anything other than local develop
 pytest -q
 ```
 
-444 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
+459 tests cover the models, every route, permissions (logged out, student, staff, admin), bad input, the upload safety rules, venue clashes, the `.ics` format, email links and codes (expired, tampered, reused, guessed), course timetables, lockouts, error pages and the demo command. Tests use an in-memory database, a temporary upload folder and a temporary outbox, and a fake mail server stands in for SMTP, so they never touch your real data or send real email.
 
 To see which lines the tests run:
 
@@ -204,6 +204,7 @@ Browser (Jinja pages + FullCalendar)
 | `enrollment` | user_id, course_id | Many-to-many link between users and courses |
 | `Resource` | title, kind, file_path *or* url, type, tags, is_official | Exactly one of file_path / url, matching kind |
 | `Event` | title, start_at, end_at, location, description, course_id (empty = campus-wide) | Ends after it starts |
+| `Venue` | name | Unique; the event form's venue list |
 | `CourseTime` | course_id, weekday (0 = Monday), start_time, end_time, room | When a course meets; weekday 0–6; ends after it starts |
 | `ClassSlot` | user_id, course_id, weekday, start_time, end_time, room | One class in your own timetable (copied from `CourseTime` when you join); same rules |
 | `EmailCode` | user_id, email, code_hash, expires_at, tries_left | One per user; a new code replaces the old one |
@@ -229,7 +230,8 @@ app/
     links.py           "Google Drive", "YouTube"... labels for saved links
   calendar/          campus and course events, weekly classes, JSON feeds
     feeds.py           converts events/classes to FullCalendar's format
-    venues.py          the "one event per venue at a time" rule
+    venues.py          the "one event per venue at a time" rule, and the venue dropdown
+    venue_pages.py     the Venues page where staff keep the list
     ics.py             builds .ics calendar files
     course_times.py    a course's own timetable: feeds, and staff adding/removing times
   forum/             course boards: threads, replies, attachments
@@ -282,7 +284,7 @@ requirements.txt
 | 7 | 11 | Testing, error handling, upload limits | ✅ Done: 99% coverage, friendly error pages |
 | 8 | 12 | Bug fixes, cleanup, polish, demo seed data | ✅ Done: `flask seed-demo`, security headers, mobile polish |
 | 9 | 13 | Documentation | ✅ README done; design doc in progress |
-| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (444 tests); demo rehearsal next |
+| 10 | 14 | Demo prep and buffer. Buffer used for changes from user testing: course calendars, AM/PM times, venue clashes, `.ics` export, admin role, email verification and password reset, bug fixes | ✅ Changes done (459 tests); demo rehearsal next |
 | — | 15 | Final presentation | |
 
 ## Known limitations
@@ -309,6 +311,7 @@ Honest notes on what ORBIT does not do yet, and what would come next:
 - **Board attachments are library resources.** A file attached to a reply is saved as a `Resource` by the library's upload code, so it gets the same type allow-list, size limit and safe file names, and stays findable in the library. Deleting the reply removes the file; deleting the file from the library keeps the reply.
 - **Relative times on the boards.** "3 hours ago" is worked out from UTC timestamps, so it's right for every viewer without converting time zones.
 - **Times picked from a dropdown, not the browser's time box.** `<input type="time">` looks different on every computer, and some show 24-hour time with no AM/PM, which made people save 2 AM when they meant 2 PM. A list of 15-minute slots labelled "2:30 PM" reads the same everywhere.
+- **Venues from a list, not typed.** A typed box let "LH1" and "Lecture Hall 1" be booked at the same time, because the clash check compares names. Now staff keep a `Venue` list (no two names that differ only in capitals or spaces) and the event form is a dropdown. Events still store the venue's name rather than an id: no new column on existing databases, and an event from before the list keeps its venue when edited. A venue that events use can't be removed.
 - **Venue clashes are checked against the whole database.** The rule lives in `calendar/venues.py` and runs in the form, so it applies to every account and to edits as well as new events. Two events overlap when each starts before the other ends, so back-to-back bookings are allowed.
 - **`.ics` written by hand.** The iCalendar format is plain text; ORBIT needs only a handful of its rules (escaping, line folding, weekly repeats), so a small module is easier to explain than a library.
 - **Staff and admin codes from config.** They default to `staff` and `admin` for demos, but a real deployment sets `STAFF_SIGNUP_CODE` and `ADMIN_SIGNUP_CODE` to secrets, so the codes in a public repository unlock nothing. Staff need a code too, because staff files are stamped Official.

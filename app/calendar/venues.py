@@ -5,9 +5,23 @@ whole database, not just the current user's events.
 """
 
 from sqlalchemy import func
+from wtforms import SelectChoice
 
 from app.extensions import db
-from app.models import Event
+from app.models import Event, Venue
+
+
+def venue_choices(current=""):
+    """The event form's venue dropdown: "No venue", then every venue A-Z.
+
+    `current` is the venue of an event being edited. If it isn't on the list
+    (typed before venues were a list, or since removed), it's kept as a choice
+    so saving the event doesn't quietly change its venue.
+    """
+    names = db.session.scalars(db.select(Venue.name).order_by(func.lower(Venue.name))).all()
+    if current and current not in names:
+        names.append(current)
+    return [SelectChoice("", "No venue (online, or a deadline)")] + [SelectChoice(n, n) for n in names]
 
 
 def find_clash(location, start_at, end_at, exclude_id=None):

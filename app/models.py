@@ -291,6 +291,22 @@ class Event(db.Model):
         return f"<Event {self.title!r} {self.start_at:%Y-%m-%d %H:%M}>"
 
 
+class Venue(db.Model):
+    """A room or place on campus that events can be booked in, e.g. "Lecture hall 1".
+
+    The event form picks from this list instead of a free text box, so one room
+    can't be booked under two spellings ("LH1", "Lecture Hall 1") and slip past
+    the clash check. Staff keep the list. Events store the venue's name (not an
+    id), so existing databases need no new column.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+
+    def __repr__(self):
+        return f"<Venue {self.name!r}>"
+
+
 class WeeklyTime:
     """What ClassSlot and CourseTime share: a weekday, a start and end time, and a room.
 

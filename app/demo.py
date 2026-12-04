@@ -14,7 +14,7 @@ import click
 from flask import current_app
 
 from app.extensions import db
-from app.models import Course, CourseTime, Event, Post, Resource, Thread, User
+from app.models import Course, CourseTime, Event, Post, Resource, Thread, User, Venue
 
 DEMO_DOMAIN = "orbit-demo.edu"
 
@@ -90,7 +90,7 @@ EVENTS = [
     ("PH103", "Lab 3 report due", 4, 17, 1, "", "Use the lab report template in the library.", "arjun"),
     ("PH103", "Midterm exam", 10, 14, 2, "Lecture hall 1", "", "arjun"),
     ("DT104", "Prototype showcase", 7, 15, 2, "Design studio", "Each team gets five minutes.", "meera"),
-    ("DT104", "Field visit: local makerspace", 12, 9, 4, "Meet at the main gate", "", "meera"),
+    ("DT104", "Field visit: local makerspace", 12, 9, 4, "Main gate", "Meet at the main gate.", "meera"),
     ("CS201", "Assignment 2 due: linked lists", 5, 23, 1, "", "Submit on the course portal.", "meera"),
     ("CS201", "Midterm exam", 11, 10, 2, "Lecture hall 2", "Covers sorting, stacks, queues and trees.", "meera"),
     ("MA201", "Problem set 2 due", 3, 23, 1, "", "", "arjun"),
@@ -138,6 +138,10 @@ COURSE_TIMES = {
     "BI106": [(TUE, *L4, "125"), (THU, *L4, "125"), (FRI, *T1, "Biology lab")],
     "EN107": [(WED, *L4, "15"), (FRI, *L4, "15"), (MON, *T1, "15")],
 }
+
+# The venue list on the event form: every place the demo events use, plus a few
+# free ones so there's something to pick when adding a new event.
+VENUES = sorted({e[5] for e in EVENTS if e[5]} | {"Seminar room A", "Seminar room B", "Library room 1"})
 
 # (course, title, body, author, hours ago, replies: [(body, author, hours ago, attached file or None)])
 THREADS = [
@@ -223,6 +227,8 @@ def seed(password):
     for code, title, rtype, tags, who, source, days in RESOURCES:
         db.session.add(make_resource(courses[code], title, rtype, tags, users[who], source,
                                      now - timedelta(days=days)))
+
+    db.session.add_all(Venue(name=name) for name in VENUES)
 
     # Events are local wall-clock times, like the ones staff type into the form.
     today = date.today()

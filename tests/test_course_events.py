@@ -7,9 +7,12 @@ import pytest
 from app.calendar.forms import TIME_CHOICES
 from app.calendar.ics import escape, fold, next_weekday
 from app.extensions import db
-from app.models import ClassSlot, Course, CourseTime, Event
+from app.models import ClassSlot, Course, CourseTime, Event, Venue
 from app.template_filters import clock
 from conftest import log_in
+
+# Event forms only accept venues from the list, so every test here gets some.
+pytestmark = pytest.mark.usefixtures("venues")
 
 
 @pytest.fixture
@@ -210,11 +213,31 @@ def test_overlap_rule(client, student, staff, course, start, end, clashes):
     assert (b"already booked" in response.data) == clashes
 
 
-def test_venue_names_match_ignoring_case_and_spaces(client, student, staff, course):
-    make_event(staff, None, location="Lecture hall 1")
+@pytest.mark.parametrize("typed", ["lecture hall 1", "Lecture Hall 1 ", "LH1", "Nowhere"])
+def test_venue_must_come_from_the_list(client, student, course, typed):
+    # Spelling variants are refused, so one room can't be booked under two names.
     log_in(client, student)
-    response = client.post("/calendar/events/new", data=event_form(course, location="  lecture   HALL 1 "))
-    assert b"already booked" in response.data
+    response = client.post("/calendar/events/new", data=event_form(course, location=typed))
+    assert b"Not a valid choice" in response.data
+    assert db.session.scalars(db.select(Event)).all() == []
+
+
+def test_event_form_offers_the_venue_list(client, student):
+    log_in(client, student)
+    page = client.get("/calendar/events/new").get_data(as_text=True)
+    assert '<select id="location"' in page
+    assert page.index(">Atrium<") < page.index(">Lecture hall 1<") < page.index(">Room 204<")  # A-Z
+    assert "No venue" in page and "Ask staff to add it" in page
+
+
+def test_editing_keeps_a_venue_that_is_not_on_the_list(client, student, course):
+    event = make_event(student, course, location="Old seminar room")  # typed before the list existed
+    log_in(client, student)
+    page = client.get(f"/calendar/events/{event.id}/edit").get_data(as_text=True)
+    assert 'value="Old seminar room" selected' in page or 'selected value="Old seminar room"' in page
+    response = client.post(f"/calendar/events/{event.id}/edit",
+                           data=event_form(course, title="Talk", location="Old seminar room"))
+    assert response.status_code == 302 and event.location == "Old seminar room"
 
 
 def test_other_venue_or_day_is_fine(client, student, staff, course):
@@ -250,6 +273,8 @@ def test_moving_an_event_onto_a_booked_slot_is_blocked(client, student, staff, c
 
 
 def test_demo_data_has_no_venue_clashes(app):
+    db.session.execute(db.delete(Venue))  # the demo brings its own venue list
+    db.session.commit()
     app.test_cli_runner().invoke(args=["seed-demo", "--password", "demo-pass-123"])
     events = db.session.scalars(db.select(Event).where(Event.location != "")).all()
     for a in events:

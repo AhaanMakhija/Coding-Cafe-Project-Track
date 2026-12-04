@@ -19,6 +19,9 @@
       {{ field(form.end_time) }}
     </div>
     {{ field(form.location, hint=form.location.description) }}
+    <p class="hint venue-missing">Venue not listed?
+      {% if current_user.is_staff %}<a href="{{ url_for('calendar.venues') }}">Add it on the Venues page</a>.
+      {% else %}Ask staff to add it.{% endif %}</p>
     {{ field(form.description) }}
     <div class="btn-row">
       {{ form.submit(class="btn") }}
